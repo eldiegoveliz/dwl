@@ -56,6 +56,7 @@ Wi-Fi shows an icon; hover shows the network name, signal, IP, gateway, and live
 download/upload rates. CPU and RAM use icons in full mode with details on hover. Disk
 shows available space on the home filesystem and turns red below 10% free.
 `TS 2` means Tailscale is connected with two peers online; click for status.
+A faded `TS off` means it is not connected; hover shows any reported problem.
 Bluetooth shows power/connection state; hover lists connected devices and
 battery levels when supplied. Click to open Blueman, or right-click for
 bluetoothctl in a terminal. The bar displays the adapter's existing power state.

@@ -122,17 +122,17 @@ def tailscale():
     try:
         status = json.loads(run('tailscale', 'status', '--json'))
     except ValueError:
-        return {'text': 'TS ?', 'class': 'warning', 'tooltip': 'Tailscale status unavailable\nClick for details'}
+        return {'text': 'TS ?', 'class': 'offline', 'tooltip': 'Tailscale status unavailable\nClick for details'}
     online = status.get('BackendState') == 'Running' and status.get('Self', {}).get('Online', False)
     peers = [p for p in (status.get('Peer') or {}).values() if p.get('Online')]
-    label = str(len(peers)) if online else ('off' if status.get('BackendState') == 'Stopped' else 'offline')
+    label = str(len(peers)) if online else 'off'
     details = ['Tailscale: ' + status.get('BackendState', 'Unknown')]
+    details.extend(status.get('Health') or [])
     details.extend((status.get('Self') or {}).get('TailscaleIPs') or [])
     details.append(f'{len(peers)} peers online')
     details.extend(p.get('HostName', p.get('DNSName', '?')) for p in peers)
-    details.extend(status.get('Health') or [])
     details.append('Click for full status')
-    return {'text': f'TS {label}', 'class': 'warning' if status.get('Health') else ('online' if online else 'offline'),
+    return {'text': f'TS {label}', 'class': 'online' if online else 'offline',
             'tooltip': html.escape('\n'.join(details))}
 
 

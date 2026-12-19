@@ -47,7 +47,7 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #custom-music.stopped { color: @muted; }
 #custom-music.playing, #custom-tailscale.online, #custom-battery.charging,
 #custom-theme, #bluetooth.connected { color: @foreground; }
-#custom-caps, #custom-disk.low, #custom-tailscale.warning, #custom-battery.low {
+#custom-caps, #custom-disk.low, #custom-battery.low {
   color: @on_accent;
   background: @urgent;
 }
