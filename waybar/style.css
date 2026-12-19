@@ -1,4 +1,5 @@
 @define-color bar_bg alpha(#${background}, ${bar_alpha});
+@define-color on_accent #${background};
 @define-color foreground #${foreground};
 @define-color muted #${muted};
 @define-color accent #${accent};
@@ -9,25 +10,32 @@
   font-size: 14px;
   min-height: 0;
   border: none;
+  border-radius: 0;
   box-shadow: none;
 }
 
 window#waybar { background: transparent; color: @foreground; }
-window#waybar > box { background: @bar_bg; border-radius: 8px; padding: 0 10px; }
+window#waybar > box { background: @bar_bg; padding: 0 10px; }
 
 #custom-dwl, #clock, #custom-caps, #custom-disk, #custom-tailscale,
 #cpu, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme,
 #custom-music, #custom-music-prev, #custom-music-next {
   padding: 0 4px;
-  border-radius: 5px;
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
-.tag { padding: 0 8px; color: @muted; border-radius: 5px; }
-.tag.occupied { color: @foreground; }
-.tag.selected { color: @accent; }
-.tag.urgent { color: @urgent; }
+/* Empty: faded. Has windows: bold on a soft tint. Current: filled pill. */
+.tag {
+  margin: 4px 1px;
+  padding: 0 8px;
+  color: alpha(@foreground, 0.55);
+}
+.tag.occupied { color: @foreground; background: alpha(@foreground, 0.13); font-weight: 700; }
 .tag:hover { background: alpha(@accent, 0.14); }
+.tag.selected { color: @on_accent; background: @accent; font-weight: 700; }
+/* Visible tag on a monitor that does not have focus. */
+.tag.selected.unfocused { color: @foreground; background: alpha(@accent, 0.25); }
+.tag.urgent { color: @on_accent; background: @urgent; }
 #custom-dwl { padding-left: 16px; }
 /* Reserve the icons' actual width instead of letting them overhang an 8px cell. */
 .modules-right * { font-family: "GeistMono Nerd Font Propo"; }
@@ -37,10 +45,11 @@ window#waybar > box { background: @bar_bg; border-radius: 8px; padding: 0 10px; 
 #custom-music-prev, #custom-music-next { padding: 0 6px; color: @muted; }
 #cpu, #memory, #custom-disk, #custom-music.idle, #custom-music.paused,
 #custom-music.stopped { color: @muted; }
-#custom-music.playing, #custom-music.output, #custom-tailscale.online, #custom-battery.charging,
-#custom-theme, #bluetooth.connected { color: @accent; }
+#custom-music.playing, #custom-tailscale.online, #custom-battery.charging,
+#custom-theme, #bluetooth.connected { color: @foreground; }
 #custom-caps, #custom-disk.low, #custom-tailscale.warning, #custom-battery.low {
-  color: @urgent;
+  color: @on_accent;
+  background: @urgent;
 }
 #custom-network.disconnected, #custom-tailscale.offline,
 #bluetooth.off, #bluetooth.disabled { color: @muted; }
@@ -50,5 +59,5 @@ window#waybar > box { background: @bar_bg; border-radius: 8px; padding: 0 10px; 
 #custom-theme:hover, #custom-music:hover, #custom-music-prev:hover,
 #custom-music-next:hover { background: alpha(@accent, 0.14); }
 
-tooltip { background: #${background}; color: @foreground; border-radius: 8px; }
+tooltip { background: #${background}; color: @foreground; }
 tooltip label { color: @foreground; text-shadow: none; padding: 6px; }

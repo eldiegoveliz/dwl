@@ -39,11 +39,10 @@ Music uses MPRIS players (including browsers) with MPD as a fallback. Click the
 song to play/pause, use the adjacent previous/next buttons, or scroll to change
 tracks. The centered group fits its title, up to the display's title limit.
 Long titles scroll while playing; hover lists all reported audio sources.
-Apps without MPRIS use their active output-stream title, or their app name when
-no title is supplied. Clicking these sources opens the audio mixer. Their
-previous/next controls are hidden because the app supplies no transport controls.
+Apps without MPRIS appear only in that hover list: an open output stream can be
+silent, so it does not count as something playing.
 Right-click to open ncmpcpp. When no player is available, clicking opens ncmpcpp.
-With no audio source, the center shows only an em dash.
+With no player, the center shows only an em dash.
 Wi-Fi shows an icon; hover shows the network name, signal, IP, gateway, and live
 download/upload rates. CPU and RAM use icons in full mode with details on hover. Disk
 shows available space on the home filesystem and turns red below 10% free.
@@ -58,6 +57,8 @@ CAPS appears only while Caps Lock is enabled. Song and window titles occupy less
 space on smaller displays to leave room for the right-side indicators.
 
 Waybar reads tags, layout, and the focused title from dwl's existing stdout.
+The current tag is a filled pill (tinted on an unfocused monitor), tags with
+windows are bold on a soft tint, empty tags are faded, and urgent tags are red.
 Click a tag to switch; right-click to toggle it alongside the selected tags.
 Click the layout/title area to cycle layouts, right-click for monocle, and
 middle-click to promote the focused window to master, as in the dwm workflow.
@@ -69,7 +70,7 @@ terminal helper reads that line whenever it opens a window. Existing windows
 can use Ctrl+- / Ctrl++ to change size and Ctrl+0 to reset it.
 
 Light-mode glass uses `background=e5e8ec`, `terminal_alpha=0.72`, and
-`bar_alpha=0.74` in `theme/light.conf`. Lower alpha makes more wallpaper visible;
+`bar_alpha=0.6` in `theme/light.conf`. Lower alpha makes more wallpaper visible;
 `1.0` is opaque. Blur strength is set separately in `config.h`.
 
 With Matugen installed, changing a wallpaper and restarting

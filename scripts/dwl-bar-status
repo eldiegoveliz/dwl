@@ -93,19 +93,21 @@ def audio_sources():
     return sorted(sources, key=priority)
 
 
+def current_track(sources):
+    """Pick a real player; open streams may be silent, so they stay in the tooltip."""
+    for source in sources:
+        if not source['player'].startswith('@stream:'):
+            return source['state'], source['title'], source['player']
+    return 'Stopped', '', ''
+
+
 def music():
-    sources = audio_sources()
-    return (sources[0]['state'], sources[0]['title'], sources[0]['player']) if sources else ('Stopped', '', '')
+    return current_track(audio_sources())
 
 
 def music_action(action):
     state, title, player = music()
-    if player.startswith('@stream:'):
-        if action == 'play-pause':
-            subprocess.Popen(['pavucontrol'], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
-    elif player == '@mpd':
+    if player == '@mpd':
         run('mpc', {'play-pause': 'toggle', 'next': 'next', 'previous': 'prev'}[action])
     elif player:
         run('playerctl', '--player', player, action)
@@ -209,28 +211,25 @@ def music_display(track, width, step=0, sources=None):
             visible = ring[offset:offset + width]
         else:
             visible = visible[:width - 1] + '…'
-    stream = player.startswith('@stream:')
-    icon = '' if stream else ('' if state == 'Playing' else ('' if player else ''))
+    icon = '' if state == 'Playing' else ('' if player else '')
     details = [title or 'Nothing playing']
     if sources:
         details += ['', 'Audio sources:']
         for source in sources:
-            status = source['state'] + (' · muted' if source['muted'] else '')
+            status = ('Open stream' if source['player'].startswith('@stream:') else source['state']) + (' · muted' if source['muted'] else '')
             label = source['app']
             if source['title'] and source['title'] != label:
                 label += ': ' + source['title']
             details.append(f'{label} ({status})')
     elif player:
         details.append(f'{state} · {"MPD" if player == "@mpd" else player}')
-    if stream:
-        details += ['', 'Click: open audio mixer', 'This app does not report playback controls']
-    elif player:
+    if player:
         details += ['', 'Click: play/pause · scroll: change track', 'Right-click: open ncmpcpp']
     else:
         details += ['Click to open ncmpcpp']
     tooltip = '\n'.join(details)
     return {'text': html.escape(f'{icon} {visible}' if player else '—'), 'tooltip': html.escape(tooltip),
-            'class': 'output' if stream else state.lower() if player else 'idle'}
+            'class': state.lower() if player else 'idle'}
 
 
 def dwl_display(state, width):
@@ -272,7 +271,9 @@ def watch_dwl(args):
             bit = 1 << (i - 1)
             classes = ['tag'] + [name for name, mask in (
                 ('occupied', occupied), ('selected', selected), ('urgent', urgent)) if mask & bit]
-            tag = {'text': f'<span underline="single">{i}</span>' if selected & bit else str(i),
+            if state.get('selmon') == '0':
+                classes.append('unfocused')
+            tag = {'text': str(i),
                    'class': classes, 'tooltip': f'Tag {i}\nClick: switch · right-click: toggle alongside current tags'}
             if tag != previous_tags.get(i):
                 target = tag_runtime / f'tag-{args.monitor}-{i}.json'
@@ -312,11 +313,11 @@ def main():
         if args.waybar == 'music':
             if now - updated >= 2:
                 sources = audio_sources()
-                current = (sources[0]['state'], sources[0]['title'], sources[0]['player']) if sources else ('Stopped', '', '')
+                current = current_track(sources)
                 if current != track:
                     track, changed = current, now
                 updated = now
-                controls = bool(track[2]) and not track[2].startswith('@stream:')
+                controls = bool(track[2])
                 if args.watch and args.monitor and controls != previous_controls:
                     runtime = Path(os.environ.get('DWL_RUNTIME_DIR', Path(os.environ['XDG_RUNTIME_DIR']) / 'dwl'))
                     for action, icon in (('prev', '󰒮'), ('next', '󰒭')):
