@@ -36,10 +36,17 @@ if [ "$action" != link ]; then
 fi
 mkdir -p "$HOME/.config/systemd/user" "$HOME/.local/share/darkman" "$cache"
 ln -sfn "$repo" "$config"
-for unit in dwl-bar dwl-notifications dwl-wallpaper dwl-terminal dwl-monitors; do
+for unit in dwl-bar dwl-notifications dwl-wallpaper dwl-terminal dwl-monitors dwl-polkit; do
     ln -sfn "$config/$unit.service" "$HOME/.config/systemd/user/$unit.service"
 done
 ln -sfn "$config/scripts/dwl-theme" "$HOME/.local/share/darkman/dwl-theme"
+# Theme keyring and GPG password prompts, which D-Bus starts on demand.
+services=${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services
+mkdir -p "$services"
+for name in SystemPrompter PrivatePrompter; do
+    printf '[D-BUS Service]\nName=org.gnome.keyring.%s\nExec=%s/scripts/dwl-dialog /usr/lib/gcr-prompter\n' \
+        "$name" "$config" > "$services/org.gnome.keyring.$name.service"
+done
 systemctl --user daemon-reload
 sed "s|@CONFIG_DIR@|$config|g" "$repo/dwl.desktop" > "$cache/dwl.desktop"
 if [ "$action" = install ]; then

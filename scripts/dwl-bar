@@ -5,13 +5,14 @@ runtime=${DWL_RUNTIME_DIR:-$XDG_RUNTIME_DIR/dwl}
 mode=${DWL_THEME:-$(darkman get 2>/dev/null || printf dark)}
 case "$mode" in
     light) . "$config/theme/light.conf" ;;
-    *) mode=dark; . "$config/waybar/palette.conf" ;;
+    *) mode=dark; . "$config/theme/dark.conf"; . "$config/waybar/palette.conf" ;;
 esac
+surface_opacity=$(awk "BEGIN { printf \"%.2f\", $((0x$surface_alpha)) / 255 }")
 . "$("$config/scripts/dwl-palette" "$mode")"
-export background foreground muted accent urgent bar_alpha
+export background foreground muted accent urgent bar_alpha surface_opacity
 export DWL_INFO=${DWL_INFO:-$runtime/status}
 mkdir -p "$runtime"
-envsubst '${background} ${foreground} ${muted} ${accent} ${urgent} ${bar_alpha}' \
+envsubst '${background} ${foreground} ${muted} ${accent} ${urgent} ${bar_alpha} ${surface_opacity}' \
     < "$config/waybar/style.css" > "$runtime/waybar.css"
 bar_mode=$(cat "$runtime/bar-mode" 2>/dev/null || printf mini)
 pids=

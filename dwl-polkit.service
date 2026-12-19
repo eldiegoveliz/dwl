@@ -1,0 +1,6 @@
+[Unit]
+Description=Polkit authentication dialogs for dwl
+ConditionPathExists=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+
+[Service]
+ExecStart=%h/.config/dwl/scripts/dwl-dialog /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1

@@ -9,5 +9,5 @@ makoctl reload
 case "$1" in dark) signal=USR1 ;; light) signal=USR2 ;; esac
 systemctl --user kill --signal="$signal" --kill-whom=main dwl-terminal.service
 "$config/scripts/dwl-foot-colors" "$1"
-systemctl --user try-restart dwl-bar.service
+systemctl --user try-restart dwl-bar.service dwl-polkit.service
 [ "${2:-}" = --keep-wallpaper ] || systemctl --user try-restart dwl-wallpaper.service

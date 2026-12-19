@@ -59,5 +59,6 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #custom-theme:hover, #custom-music:hover, #custom-music-prev:hover,
 #custom-music-next:hover { background: alpha(@accent, 0.14); }
 
-tooltip { background: #${background}; color: @foreground; }
+/* Same glass as notifications. */
+tooltip { background: alpha(#${background}, ${surface_opacity}); color: @foreground; }
 tooltip label { color: @foreground; text-shadow: none; padding: 6px; }

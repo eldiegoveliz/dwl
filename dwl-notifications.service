@@ -5,3 +5,4 @@ Description=Mako notifications for dwl
 Type=dbus
 BusName=org.freedesktop.Notifications
 ExecStart=%h/.config/dwl/scripts/dwl-notifications
+Restart=on-failure

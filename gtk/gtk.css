@@ -1,0 +1,40 @@
+/* Password and authentication dialogs only; see scripts/dwl-dialog. */
+* {
+  font-family: "GeistMono Nerd Font";
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+window, dialog, messagedialog, decoration, headerbar, .titlebar,
+.dialog-vbox, .dialog-action-area, .dialog-action-box {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  color: #${foreground};
+}
+window, dialog, messagedialog { background-color: alpha(#${background}, ${surface_opacity}); }
+.dialog-vbox { padding: 9px; }
+decoration { margin: 0; }
+label { color: #${foreground}; }
+entry, button, combobox button {
+  background-image: none;
+  background-color: alpha(#${foreground}, 0.13);
+  border: none;
+  color: #${foreground};
+  caret-color: #${foreground};
+  padding: 6px 10px;
+}
+entry:focus { background-color: alpha(#${foreground}, 0.2); }
+entry selection { background-color: #${accent}; color: #${background}; }
+button:hover, button:focus { background-color: alpha(#${foreground}, 0.24); }
+button.suggested-action, button.default, button:active {
+  background-color: #${accent};
+  color: #${background};
+}
+button.suggested-action label, button.default label, button:active label { color: #${background}; }
+button:disabled { opacity: 0.5; }
+button:focus, entry:focus { outline: none; }
+check { background-image: none; background-color: alpha(#${foreground}, 0.13); border: none; color: #${foreground}; }
+check:focus, checkbutton:focus { background-color: alpha(#${foreground}, 0.24); outline: none; }
+levelbar block.filled { background-color: #${accent}; border: none; }

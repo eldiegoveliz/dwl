@@ -1,0 +1,113 @@
+--- a/dwl.c
++++ b/dwl.c
+@@ -285,6 +285,7 @@
+ static void commitlocksurface(struct wl_listener *listener, void *data);
+ static void commitnotify(struct wl_listener *listener, void *data);
+ static void commitpopup(struct wl_listener *listener, void *data);
++static void commitpopupblur(struct wl_listener *listener, void *data);
+ static void createdecoration(struct wl_listener *listener, void *data);
+ static void createidleinhibitor(struct wl_listener *listener, void *data);
+ static void createkeyboard(struct wlr_keyboard *keyboard);
+@@ -296,6 +297,8 @@
+ static void createpointer(struct wlr_pointer *pointer);
+ static void createpointerconstraint(struct wl_listener *listener, void *data);
+ static void createpopup(struct wl_listener *listener, void *data);
++static void createpopupblur(struct wlr_xdg_popup *popup);
++static void destroypopupblur(struct wl_listener *listener, void *data);
+ static void cursorconstrain(struct wlr_pointer_constraint_v1 *constraint);
+ static void cursorframe(struct wl_listener *listener, void *data);
+ static void cursorwarptohint(void);
+@@ -1008,6 +1011,7 @@
+ 
+ 	resize(c, c->geom, (c->isfloating && !c->isfullscreen));
+ 	wlr_scene_blur_set_size(c->blur, c->geom.width, c->geom.height);
++	wlr_scene_blur_set_should_only_blur_bottom_layer(c->blur, !c->isfloating);
+ }
+ 
+ void
+@@ -1036,10 +1040,64 @@
+ 	box.x -= (type == LayerShell ? l->scene->node.x : c->geom.x);
+ 	box.y -= (type == LayerShell ? l->scene->node.y : c->geom.y);
+ 	wlr_xdg_popup_unconstrain_from_box(popup, &box);
++	if (l && l->blur)
++		createpopupblur(popup);
+ 	wl_list_remove(&listener->link);
+ 	free(listener);
+ }
+ 
++/* Blur behind popups of blurred layer surfaces, such as bar tooltips. */
++typedef struct {
++	struct wlr_xdg_popup *popup;
++	struct wlr_scene_blur *blur;
++	struct wl_listener commit;
++	struct wl_listener destroy;
++} PopupBlur;
++
++static void
++setpopupblurmask(struct wlr_scene_buffer *buffer, int sx, int sy, void *data)
++{
++	PopupBlur *pb = data;
++	struct wlr_scene_surface *surface = wlr_scene_surface_try_from_buffer(buffer);
++	if (surface && surface->surface == pb->popup->base->surface)
++		wlr_scene_blur_set_transparency_mask_source(pb->blur, buffer);
++}
++
++void
++commitpopupblur(struct wl_listener *listener, void *data)
++{
++	PopupBlur *pb = wl_container_of(listener, pb, commit);
++	struct wlr_xdg_surface *base = pb->popup->base;
++
++	wlr_scene_node_set_position(&pb->blur->node, -base->geometry.x, -base->geometry.y);
++	wlr_scene_blur_set_size(pb->blur, base->surface->current.width,
++		base->surface->current.height);
++	wlr_scene_node_for_each_buffer(&pb->blur->node.parent->node, setpopupblurmask, pb);
++}
++
++void
++destroypopupblur(struct wl_listener *listener, void *data)
++{
++	PopupBlur *pb = wl_container_of(listener, pb, destroy);
++	wl_list_remove(&pb->commit.link);
++	wl_list_remove(&pb->destroy.link);
++	free(pb);
++}
++
++void
++createpopupblur(struct wlr_xdg_popup *popup)
++{
++	PopupBlur *pb = ecalloc(1, sizeof(*pb));
++	pb->popup = popup;
++	pb->blur = wlr_scene_blur_create(popup->base->surface->data, 0, 0);
++	wlr_scene_node_lower_to_bottom(&pb->blur->node);
++	wlr_scene_blur_set_should_only_blur_bottom_layer(pb->blur, false);
++	wlr_scene_node_set_enabled(&pb->blur->node, blur_enabled);
++	LISTEN(&popup->base->surface->events.commit, &pb->commit, commitpopupblur);
++	/* The scene node goes away before the popup's surface does. */
++	LISTEN(&pb->blur->node.events.destroy, &pb->destroy, destroypopupblur);
++}
++
+ void
+ createdecoration(struct wl_listener *listener, void *data)
+ {
+@@ -1147,7 +1205,10 @@
+ 			continue;
+ 		l->blur = wlr_scene_blur_create(l->scene, 0, 0);
+ 		wlr_scene_node_lower_to_bottom(&l->blur->node);
+-		wlr_scene_blur_set_should_only_blur_bottom_layer(l->blur, true);
++		/* The bar sits on the wallpaper, so it can use the cached blur.
++		 * Notifications and the launcher blur the windows behind them. */
++		wlr_scene_blur_set_should_only_blur_bottom_layer(l->blur,
++			!strcmp(layer_surface->namespace, "panel"));
+ 		wlr_scene_node_set_enabled(&l->blur->node, blur_enabled);
+ 		break;
+ 	}
+@@ -2012,7 +2073,7 @@
+ 
+   c->blur = wlr_scene_blur_create(c->scene, c->geom.width, c->geom.height);
+   wlr_scene_node_lower_to_bottom(&c->blur->node);
+-  wlr_scene_blur_set_should_only_blur_bottom_layer(c->blur, true);
++  wlr_scene_blur_set_should_only_blur_bottom_layer(c->blur, !c->isfloating);
+   wlr_scene_node_set_enabled(&c->blur->node, blur_enabled);
+ 
+ unset_fullscreen:

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run a GTK 3 dialog program with the glass theme, leaving other GTK apps alone.
+set -eu
+theme=${DWL_RUNTIME_DIR:-$XDG_RUNTIME_DIR/dwl}/dialogs
+[ ! -f "$theme/gtk-3.0/gtk.css" ] || export XDG_CONFIG_HOME="$theme"
+exec "$@"

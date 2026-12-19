@@ -4,10 +4,12 @@ Native Wayland with Foot, Waybar, Fuzzel, Mako, Kanshi, and darkman. Terminals,
 the launcher, and notifications share a palette. The bar uses charcoal in dark
 mode and translucent gray in light mode. All four use real
 background blur.
-Blur samples the cached wallpaper to keep GPU work modest.
+The bar and tiled windows blur the cached wallpaper to keep GPU work modest.
+Notifications, the launcher, bar tooltips, dialogs, and other floating windows
+blur whatever is behind them, including other windows.
 
-This repository contains configuration, session helpers, an installer, and three
-small patches for layer-surface blur and window placement. Upstream compositor
+This repository contains configuration, session helpers, an installer, and four
+small patches for blur and window placement. Upstream compositor
 source and downloaded community patches stay in `~/.cache/dwl-config-install/rice`.
 
 ## Configuration
@@ -23,6 +25,7 @@ source and downloaded community patches stay in `~/.cache/dwl-config-install/ric
 | `waybar/palette.conf` | Dark-mode bar colors and opacity; light mode uses `theme/light.conf` |
 | `fuzzel/fuzzel.ini` | Application launcher |
 | `mako/config` | Notifications and grouped volume/brightness feedback |
+| `gtk/gtk.css`, `gtk/settings.ini` | Password and authentication dialogs |
 | `kanshi/config` | Docked, laptop, and extended monitor profiles |
 | `wallpaper.conf` | Dark and light wallpaper paths |
 
@@ -32,6 +35,12 @@ combines both packs by stored energy rather than averaging their percentages.
 New windows appear after the focused tiled window, preserving the existing
 master. Opening from a floating window appends to the stack.
 New app dialogs open centered in their parent app's monitor, below the bar.
+Floating windows without a parent, such as password prompts, open centered on the
+focused monitor.
+
+GPG, keyring, and polkit prompts are GTK 3 programs. `scripts/dwl-dialog` starts
+them with the theme in `gtk/`, so other GTK apps keep their normal appearance.
+`install.sh link` writes the D-Bus entries that start the GPG and keyring prompts.
 
 Music sits at the center of the screen; date and time sit at the far right.
 Resources, connectivity, and audio/power indicators form separate groups.
@@ -70,7 +79,8 @@ terminal helper reads that line whenever it opens a window. Existing windows
 can use Ctrl+- / Ctrl++ to change size and Ctrl+0 to reset it.
 
 Light-mode glass uses `background=e5e8ec`, `terminal_alpha=0.72`, and
-`bar_alpha=0.6` in `theme/light.conf`. Lower alpha makes more wallpaper visible;
+`bar_alpha=0.6` in `theme/light.conf`. `surface_alpha` (hex, `00`–`ff`) sets the
+opacity of notifications, the launcher, tooltips, and password prompts. Lower alpha makes more wallpaper visible;
 `1.0` is opaque. Blur strength is set separately in `config.h`.
 
 With Matugen installed, changing a wallpaper and restarting
@@ -117,8 +127,10 @@ opens iwctl. Middle-click audio to mute. Scroll audio to adjust volume.
 and Mako, including transparency masks and the global blur toggle.
 `build/attach-below.patch` restores dwm's insertion order without changing the
 focus order or the Super+Enter action that promotes a window to master.
-`build/center-dialogs.patch` centers newly mapped dialogs in the work area of
-their parent app's monitor.
+`build/center-dialogs.patch` centers newly mapped dialogs and other floating
+windows in their monitor's work area.
+`build/live-blur.patch` adds blur to bar tooltips and makes everything except the
+bar and tiled windows blur the content behind it.
 
 The installer verifies download hashes, applies the patches, copies `config.h`,
 builds a pacman-owned `dwl` package, and checks that XWayland is disabled.

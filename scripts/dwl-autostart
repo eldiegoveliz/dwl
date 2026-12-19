@@ -11,8 +11,5 @@ systemctl --user restart darkman.service
 systemctl --user stop dunst.service 2>/dev/null || true
 "$DWL_CONFIG_DIR/scripts/dwl-render-theme"
 systemctl --user restart dwl-terminal.service dwl-notifications.service \
-    dwl-bar.service dwl-wallpaper.service dwl-monitors.service
-if [ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]; then
-    /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
-fi
+    dwl-bar.service dwl-wallpaper.service dwl-monitors.service dwl-polkit.service
 wait "$reader"

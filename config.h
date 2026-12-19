@@ -19,8 +19,9 @@ static const float bordercolor[] = COLOR(0x444444ff);
 static const float focuscolor[] = COLOR(0x5ca6afff);
 static const float urgentcolor[] = COLOR(0xe36a6aff);
 
-/* Cached wallpaper blur keeps GPU use modest. Super+Ctrl+B toggles it. */
-#define blur_params 2, 5, 0.0, 1.0, 1.0, 1.0
+/* Glossy glass: passes, radius, noise, brightness, contrast, saturation.
+ * Super+Ctrl+B toggles it. */
+#define blur_params 3, 6, 0.0, 1.1, 1.0, 1.5
 static int blur_enabled = 1;
 static const char *const layer_blur_namespaces[] = { "panel", "launcher", "notifications" };
 

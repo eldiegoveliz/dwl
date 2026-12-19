@@ -1,15 +1,16 @@
 --- a/dwl.c
 +++ b/dwl.c
-@@ -1999,6 +1999,12 @@
- 	if ((p = client_get_parent(c))) {
- 		c->isfloating = 1;
- 		setmon(c, p->mon, p->tags);
-+		/* Center new dialogs in their parent's monitor work area. */
-+		if (c->mon) {
-+			c->geom.x = c->mon->w.x + MAX(0, (c->mon->w.width - c->geom.width) / 2);
-+			c->geom.y = c->mon->w.y + MAX(0, (c->mon->w.height - c->geom.height) / 2);
-+			resize(c, c->geom, 0);
-+		}
+@@ -2002,6 +2002,13 @@
  	} else {
  		applyrules(c);
  	}
++	/* Center dialogs in the work area, including password prompts that have
++	 * no parent window and would otherwise open at the layout origin. */
++	if (c->isfloating && !c->isfullscreen && c->mon) {
++		c->geom.x = c->mon->w.x + MAX(0, (c->mon->w.width - c->geom.width) / 2);
++		c->geom.y = c->mon->w.y + MAX(0, (c->mon->w.height - c->geom.height) / 2);
++		resize(c, c->geom, 0);
++	}
+ 	printstatus();
+ 
+   c->blur = wlr_scene_blur_create(c->scene, c->geom.width, c->geom.height);

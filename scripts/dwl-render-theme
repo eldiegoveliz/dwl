@@ -21,6 +21,14 @@ set -a
 . "$config/theme/$mode.conf"
 . "$("$config/scripts/dwl-palette" "$mode")"
 set +a
+surface_opacity=$(awk "BEGIN { printf \"%.2f\", $((0x$surface_alpha)) / 255 }")
+case "$mode" in dark) prefer_dark=1 ;; *) prefer_dark=0 ;; esac
+export surface_opacity prefer_dark
+mkdir -p "$runtime/dialogs/gtk-3.0"
+for file in gtk.css settings.ini; do
+    envsubst < "$config/gtk/$file" > "$workdir/$file"
+    mv -f "$workdir/$file" "$runtime/dialogs/gtk-3.0/"
+done
 for app in fuzzel mako; do
     case "$app" in mako) template=config ;; *) template=$app.ini ;; esac
     envsubst < "$config/$app/$template" > "$workdir/$app.conf"
