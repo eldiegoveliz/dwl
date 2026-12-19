@@ -24,7 +24,7 @@ source and downloaded community patches stay in `~/.cache/dwl-config-install/ric
 | `waybar/config.json`, `waybar/style.css` | Bar modules, hover details, click actions, and styling |
 | `waybar/palette.conf` | Dark-mode bar colors and opacity; light mode uses `theme/light.conf` |
 | `fuzzel/fuzzel.ini` | Application launcher |
-| `mako/config` | Notifications and grouped volume/brightness feedback |
+| `mako/config` | Notifications and grouped brightness feedback |
 | `gtk/gtk.css`, `gtk/settings.ini` | Password and authentication dialogs |
 | `kanshi/config` | Docked, laptop, and extended monitor profiles |
 | `wallpaper.conf` | Dark and light wallpaper paths |

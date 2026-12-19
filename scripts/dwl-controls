@@ -3,18 +3,13 @@ set -eu
 case ${1:-} in
     volume)
         sink=${DWL_AUDIO_SINK:-@DEFAULT_AUDIO_SINK@}
-        case ${2:-status} in
-            up) wpctl set-volume --limit 1.0 "$sink" 5%+ ;;
-            down) wpctl set-volume "$sink" 5%- ;;
-            mute) wpctl set-mute "$sink" toggle ;;
-            status) ;;
+        # The bar shows volume and mute, so these need no popup.
+        case ${2:-} in
+            up) exec wpctl set-volume --limit 1.0 "$sink" 5%+ ;;
+            down) exec wpctl set-volume "$sink" 5%- ;;
+            mute) exec wpctl set-mute "$sink" toggle ;;
             *) exit 2 ;;
-        esac
-        value=$(wpctl get-volume "$sink")
-        level=$(printf '%s\n' "$value" | awk '{printf "%.0f", $2 * 100}')
-        title="Volume $level%"
-        case "$value" in *MUTED*) title='Audio muted'; level=0 ;; esac
-        app=dwl-volume ;;
+        esac ;;
     brightness)
         case ${2:-status} in
             up) brightnessctl set 10%+ >/dev/null ;;
