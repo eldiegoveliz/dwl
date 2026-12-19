@@ -1,4 +1,6 @@
 [Unit]
+# Theme switches restart this unit; it has no automatic restart to limit.
+StartLimitIntervalSec=0
 Description=Polkit authentication dialogs for dwl
 ConditionPathExists=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 

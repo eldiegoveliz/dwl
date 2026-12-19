@@ -5,6 +5,8 @@ runtime=${DWL_RUNTIME_DIR:-$XDG_RUNTIME_DIR/dwl}
 mode=${1:-${DWL_THEME:-$(darkman get 2>/dev/null || printf dark)}}
 case "$mode" in dark|light) ;; *) mode=dark ;; esac
 mkdir -p "$runtime"
+# A newer theme switch can interrupt a render, so clear out old leftovers.
+find "$runtime" -maxdepth 1 -type d -name 'theme.??????' -mmin +1 -exec rm -rf {} +
 workdir=$(mktemp -d "$runtime/theme.XXXXXX")
 trap 'rm -rf "$workdir"' EXIT
 for palette in dark light; do

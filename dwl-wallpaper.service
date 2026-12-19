@@ -1,4 +1,6 @@
 [Unit]
+# Theme switches restart this unit; it has no automatic restart to limit.
+StartLimitIntervalSec=0
 Description=Darkman wallpaper for dwl
 
 [Service]
