@@ -39,6 +39,8 @@ ln -sfn "$repo" "$config"
 for unit in dwl-bar dwl-notifications dwl-wallpaper dwl-terminal dwl-monitors dwl-polkit; do
     ln -sfn "$config/$unit.service" "$HOME/.config/systemd/user/$unit.service"
 done
+# The stock mako unit claims the notification bus name first, with the unthemed config.
+ln -sfn /dev/null "$HOME/.config/systemd/user/mako.service"
 ln -sfn "$config/scripts/dwl-theme" "$HOME/.local/share/darkman/dwl-theme"
 # Theme keyring and GPG password prompts, which D-Bus starts on demand.
 services=${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services
