@@ -7,7 +7,8 @@ case "$mode" in light) ;; *) mode=dark ;; esac
 if [ "${1:-}" = -e ]; then shift; fi
 case ${1:-} in
     ''|-*) ;;
-    *) set -- --title="$(basename "$1")" "$@" ;;
+    # foot.<program> lets the bar show an icon for the program, e.g. foot.ncmpcpp.
+    *) set -- --title="$(basename "$1")" --app-id="foot.$(basename "$1")" "$@" ;;
 esac
 [ -f "$runtime/foot-$mode.conf" ] || "$config/scripts/dwl-render-theme" "$mode"
 font=$(sed -n 's/^font=//p' "$config/foot/foot.ini")

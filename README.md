@@ -77,8 +77,16 @@ A caps-lock icon (arrow over a bar) appears only while Caps Lock is enabled. Son
 space on smaller displays to leave room for the right-side indicators.
 
 Waybar reads tags, layout, and the focused title from dwl's existing stdout.
-The current tag is a filled pill (tinted on an unfocused monitor), tags with
-windows are bold on a soft tint, empty tags are faded, and urgent tags are red.
+`build/tag-apps.patch` adds an `apps` line listing every window's tags and app_id,
+so each tag pill shows the number followed by one icon per distinct app (up to four,
+then `+`). Icons are mapped in `APP_ICONS` in `scripts/dwl-bar-status`; apps
+without a logo get a proxy (waveform for music players, robot for T3 Code), and
+unknown apps get a window icon. Hover a tag to see its apps' app_ids when adding
+one. Programs opened through `dwl-terminal` get app_id `foot.<program>` (e.g.
+`foot.ncmpcpp`) so they can have their own icon.
+All tags are pills: the current tag is filled (tinted on an unfocused monitor), tags
+with windows are bold on a soft tint, empty tags are faded with a thin outline, and
+urgent tags are red.
 Click a tag to switch; right-click to toggle it alongside the selected tags.
 Click the layout/title area to cycle layouts, right-click for monocle, and
 middle-click to promote the focused window to master, as in the dwm workflow.

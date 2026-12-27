@@ -278,6 +278,145 @@ def music_display(track, width, step=0, sources=None):
             'class': state.lower() if player else 'idle'}
 
 
+# App icons shown on tags: the first key that starts the lower-cased app_id wins,
+# so specific keys come before general ones. Apps without a logo get a proxy.
+APP_ICONS = (
+    ('foot.ncmpcpp', '\U000f147d'),  # music (waveform)
+    ('foot.rmpc', '\U000f147d'),  # music (waveform)
+    ('foot.cmus', '\U000f147d'),  # music (waveform)
+    ('foot.htop', '\U000f04c5'),  # cpu
+    ('foot.btop', '\U000f04c5'),  # cpu
+    ('foot.lf', '\U000f0645'),  # files
+    ('foot.yazi', '\U000f0645'),  # files
+    ('foot.calcurse', '\U000f00ed'),  # calendar
+    ('foot.nvim', '\ue7c5'),  # vim
+    ('foot.vim', '\ue7c5'),  # vim
+    ('foot.iwctl', '\U000f0928'),  # wifi
+    ('foot.bluetoothctl', '\U000f00af'),  # bt
+    ('foot', '\U000f018d'),  # term
+    ('kitty', '\U000f018d'),  # term
+    ('alacritty', '\U000f018d'),  # term
+    ('ffpwa-01m35btcw6ez96nkvc32rhm6ay', '\U000f05c3'),  # youtube
+    ('ffpwa', '\U000f059f'),  # web
+    ('firefox', '\U000f0239'),  # firefox
+    ('nightly', '\U000f0239'),  # firefox
+    ('chromium', '\U000f02af'),  # chrome
+    ('google-chrome', '\U000f02af'),  # chrome
+    ('brave', '\U000f059f'),  # web
+    ('ardia', '\U000f059f'),  # web
+    ('zen', '\U000f059f'),  # web
+    ('helium', '\U000f059f'),  # web
+    ('org.qutebrowser', '\U000f059f'),  # web
+    ('qutebrowser', '\U000f059f'),  # web
+    ('org.ladybird', '\U000f059f'),  # web
+    ('ladybird', '\U000f059f'),  # web
+    ('tor browser', '\U000f05f9'),  # incognito
+    ('torbrowser', '\U000f05f9'),  # incognito
+    ('com.t3tools', '\U000f06a9'),  # robot
+    ('t3code', '\U000f06a9'),  # robot
+    ('t3 code', '\U000f06a9'),  # robot
+    ('chatgpt', '\U000f0b79'),  # chat
+    ('code', '\U000f0a1e'),  # code
+    ('dev.zed', '\U000f0169'),  # braces
+    ('zed', '\U000f0169'),  # braces
+    ('org.neovim', '\ue7c5'),  # vim
+    ('jupyter', '\U000f082e'),  # notebook
+    ('discord', '\U000f066f'),  # discord
+    ('vesktop', '\U000f066f'),  # discord
+    ('signal', '\U000f0361'),  # message
+    ('org.telegram', '\uf2c6'),  # telegram
+    ('telegramdesktop', '\uf2c6'),  # telegram
+    ('thunderbird', '\U000f01ee'),  # email
+    ('org.mozilla.thunderbird', '\U000f01ee'),  # email
+    ('spotify', '\U000f04c7'),  # spotify
+    ('rustmusic', '\U000f147d'),  # music (waveform)
+    ('com.github.neithern.g4music', '\U000f147d'),  # music (waveform)
+    ('com.msob7y.namida', '\U000f147d'),  # music (waveform)
+    ('io.bassi.amberol', '\U000f147d'),  # music (waveform)
+    ('io.github.nate_xyz.resonance', '\U000f147d'),  # music (waveform)
+    ('org.gnome.music', '\U000f147d'),  # music (waveform)
+    ('org.gnome.rhythmbox', '\U000f147d'),  # music (waveform)
+    ('tauon', '\U000f147d'),  # music (waveform)
+    ('org.musicbrainz.picard', '\U000f04f9'),  # tag
+    ('picard', '\U000f04f9'),  # tag
+    ('mpv', '\U000f0fce'),  # movie
+    ('obsidian', '\U000f082e'),  # notebook
+    ('com.obsproject', '\U000f044a'),  # record
+    ('obs', '\U000f044a'),  # record
+    ('org.shotcut', '\U000f0231'),  # film
+    ('shotcut', '\U000f0231'),  # film
+    ('flowblade', '\U000f0231'),  # film
+    ('io.github.jliljebl.flowblade', '\U000f0231'),  # film
+    ('org.pwmt.zathura', '\U000f0226'),  # pdf
+    ('zathura', '\U000f0226'),  # pdf
+    ('org.kde.okular', '\U000f0226'),  # pdf
+    ('okular', '\U000f0226'),  # pdf
+    ('libreoffice-writer', '\U000f022c'),  # word
+    ('libreoffice-calc', '\U000f021b'),  # excel
+    ('libreoffice-impress', '\U000f0227'),  # ppt
+    ('libreoffice', '\U000f022c'),  # word
+    ('soffice', '\U000f022c'),  # word
+    ('gimp', '\U000f03d8'),  # palette
+    ('qimgv', '\U000f02e9'),  # image
+    ('imv', '\U000f02e9'),  # image
+    ('feh', '\U000f02e9'),  # image
+    ('thunar', '\U000f024b'),  # folder
+    ('org.gnome.nautilus', '\U000f024b'),  # folder
+    ('pcmanfm', '\U000f024b'),  # folder
+    ('xarchiver', '\U000f05c4'),  # zip
+    ('org.qbittorrent', '\U000f01da'),  # download
+    ('qbittorrent', '\U000f01da'),  # download
+    ('org.localsend', '\U000f048a'),  # send
+    ('localsend', '\U000f048a'),  # send
+    ('syncslop', '\U000f063f'),  # sync
+    ('peer_desktop', '\U000f063f'),  # sync
+    ('disktree', '\U000f02ca'),  # disk
+    ('ventoy', '\U000f0553'),  # usb
+    ('steam', '\U000f04d3'),  # steam
+    ('net.lutris', '\U000f0297'),  # game
+    ('lutris', '\U000f0297'),  # game
+    ('org.pulseaudio.pavucontrol', '\U000f057e'),  # volume
+    ('pavucontrol', '\U000f057e'),  # volume
+    ('com.github.wwmm.easyeffects', '\U000f062e'),  # tune
+    ('easyeffects', '\U000f062e'),  # tune
+    ('blueman', '\U000f00af'),  # bt
+    ('gcr-prompter', '\U000f0306'),  # key
+    ('org.gnome.seahorse', '\U000f0306'),  # key
+    ('polkit', '\U000f0306'),  # key
+    ('vncviewer', '\U000f08b9'),  # remote
+    ('auto-cpufreq', '\U000f04c5'),  # cpu
+    ('app.py', '\U000f04c5'),  # cpu
+)
+DEFAULT_APP_ICON = '\U000f0614'
+
+
+def app_icon(appid):
+    appid = appid.casefold()
+    return next((icon for key, icon in APP_ICONS if appid.startswith(key)), DEFAULT_APP_ICON)
+
+
+def tag_apps(apps, bit):
+    """Distinct app_ids on a tag, in stacking order."""
+    names = []
+    for entry in apps.split('\t'):
+        tags, _, appid = entry.partition(':')
+        if tags.isdigit() and int(tags) & bit and appid not in names:
+            names.append(appid)
+    return names
+
+
+def tag_icons(apps, bit, limit=4):
+    """Icons for each distinct app on a tag, in stacking order; '+' past the limit."""
+    icons = []
+    for entry in apps.split('\t'):
+        tags, _, appid = entry.partition(':')
+        if tags.isdigit() and int(tags) & bit:
+            icon = app_icon(appid)
+            if icon not in icons:
+                icons.append(icon)
+    return '\u2009'.join(icons[:limit]) + ('+' if len(icons) > limit else '')
+
+
 def dwl_display(state, width):
     title = clean(state.get('title', ''))
     visible = title if len(title) <= width else title[:width - 1] + '…'
@@ -319,8 +458,13 @@ def watch_dwl(args):
                 ('occupied', occupied), ('selected', selected), ('urgent', urgent)) if mask & bit]
             if state.get('selmon') == '0':
                 classes.append('unfocused')
-            tag = {'text': str(i),
-                   'class': classes, 'tooltip': f'Tag {i}\nClick: switch · right-click: toggle alongside current tags'}
+            icons = tag_icons(state.get('apps', ''), bit)
+            if icons:
+                classes.append('apps')
+            names = tag_apps(state.get('apps', ''), bit)
+            tooltip = f'Tag {i}' + ''.join(f'\n{app_icon(n)}  {n}' for n in names)
+            tag = sized({'text': f'{i}\u2005{icons}' if icons else str(i), 'class': classes,
+                         'tooltip': html.escape(tooltip + '\nClick: switch · right-click: toggle alongside current tags')})
             if tag != previous_tags.get(i):
                 target = tag_runtime / f'tag-{args.monitor}-{i}.json'
                 with target.open('a') as stream:

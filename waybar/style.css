@@ -24,12 +24,17 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
-/* Empty: faded. Has windows: bold on a soft tint. Current: filled pill. */
+/* Pills. Empty: faded with a thin outline. Has windows: bold on a soft tint,
+   with an icon per app. Current: filled. */
 .tag {
-  margin: 4px 1px;
-  padding: 0 8px;
+  margin: 5px 2px;
+  padding: 0 9px;
+  border-radius: 999px;
   color: alpha(@foreground, 0.55);
+  box-shadow: inset 0 0 0 1px alpha(@foreground, 0.14);
+  font-family: "GeistMono Nerd Font Propo";
 }
+.tag.occupied, .tag.selected, .tag.urgent { box-shadow: none; }
 .tag.occupied { color: @foreground; background: alpha(@foreground, 0.13); font-weight: 700; }
 .tag:hover { background: alpha(@accent, 0.14); }
 .tag.selected { color: @on_accent; background: @accent; font-weight: 700; }
