@@ -10,7 +10,7 @@
   "modules-right": ["custom/caps", "group/resources", "group/connectivity", "group/audio-power", "clock"],
   "group/resources": {
     "orientation": "horizontal",
-    "modules": ["custom/disk", "cpu", "memory"]
+    "modules": ["custom/disk", "cpu", "temperature", "memory"]
   },
   "group/connectivity": {
     "orientation": "horizontal",
@@ -77,7 +77,18 @@
   },
   "cpu": {
     "interval": 3,
-    "format": "\u2005{usage}%",
+    "format": "{icon}\u2005{usage}%",
+    "format-icons": ["󰾆", "󰾅", "󰓅"],
+    "tooltip-format": "CPU: {usage}% · load {load}\nClick to open htop",
+    "on-click": "dwl-bar-action system"
+  },
+  "temperature": {
+    "interval": 5,
+    "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
+    "input-filename": "temp1_input",
+    "critical-threshold": 85,
+    "format": "󰔏\u2005{temperatureC}°",
+    "tooltip-format": "CPU package: {temperatureC} °C\nClick to open htop",
     "on-click": "dwl-bar-action system"
   },
   "memory": {
@@ -93,11 +104,12 @@
     "on-click": "dwl-bar-action network"
   },
   "bluetooth": {
-    "format": "",
+    "format": "󰂯",
+    "format-on": "󰂯",
     "format-off": "󰂲",
     "format-disabled": "󰂲",
     "format-no-controller": "󰂲",
-    "format-connected": "",
+    "format-connected": "󰂱",
     "tooltip-format": "Bluetooth: {status}\n{controller_alias}\nClick to manage devices · right-click: bluetoothctl",
     "tooltip-format-off": "Bluetooth off\n{controller_alias}\nClick to manage devices · right-click: bluetoothctl",
     "tooltip-format-no-controller": "No Bluetooth controller\nClick to manage devices",
@@ -108,8 +120,13 @@
     "on-click-right": "dwl-bar-action bluetooth-cli"
   },
   "pulseaudio": {
-    "format": "\u2005{volume}%",
-    "format-muted": "󰝟",
+    "format": "{icon}\u2005{volume}%",
+    "format-muted": "󰝟\u2005{volume}%",
+    "format-icons": {
+      "headphone": "󰋋",
+      "headset": "󰋎",
+      "default": ["󰕿", "󰖀", "󰕾"]
+    },
     "tooltip-format": "{desc}\nVolume: {volume}%\nClick: audio settings · middle-click: mute\nScroll: adjust volume",
     "on-click": "pavucontrol",
     "on-click-middle": "dwl-controls volume mute",
@@ -122,8 +139,8 @@
     "on-click": "dwl-bar-action battery"
   },
   "custom/theme": {
-    "format": "󰔎",
-    "tooltip-format": "Switch light/dark theme",
+    "return-type": "json",
+    "interval": 3,
     "on-click": "dwl-bar-action theme"
   }
 }

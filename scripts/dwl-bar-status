@@ -14,6 +14,17 @@ import time
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 
+ICON_SCALE = os.environ.get('DWL_BAR_ICON_SCALE', '')
+
+
+def sized(result):
+    """On large screens, draw Nerd Font icons bigger than the text around them."""
+    if ICON_SCALE and result.get('text'):
+        result = dict(result, text=re.sub('([\ue000-\uf8ff\U000f0000-\U000fffff]+)',
+                                          f"<span size='{ICON_SCALE}'>\\1</span>", result['text']))
+    return result
+
+
 def run(*args):
     try:
         result = subprocess.run(args, capture_output=True, text=True, timeout=2)
@@ -118,26 +129,30 @@ def music_action(action):
                          stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-def tailscale():
+def tailscale(mode='full'):
     try:
         status = json.loads(run('tailscale', 'status', '--json'))
     except ValueError:
-        return {'text': 'TS ?', 'class': 'offline', 'tooltip': 'Tailscale status unavailable\nClick for details'}
+        return {'text': '󰌙', 'class': 'offline', 'tooltip': 'Tailscale status unavailable\nClick for details'}
     online = status.get('BackendState') == 'Running' and status.get('Self', {}).get('Online', False)
+    if online and mode == 'mini':
+        return {'text': ''}
     peers = [p for p in (status.get('Peer') or {}).values() if p.get('Online')]
-    label = str(len(peers)) if online else 'off'
     details = ['Tailscale: ' + status.get('BackendState', 'Unknown')]
     details.extend(status.get('Health') or [])
     details.extend((status.get('Self') or {}).get('TailscaleIPs') or [])
     details.append(f'{len(peers)} peers online')
     details.extend(p.get('HostName', p.get('DNSName', '?')) for p in peers)
     details.append('Click for full status')
-    return {'text': f'TS {label}', 'class': 'online' if online else 'offline',
+    # Online: network icon and the number of reachable peers. Offline: unplugged icon.
+    return {'text': f'󰌗\u2005{len(peers)}' if online else '󰌙', 'class': 'online' if online else 'offline',
             'tooltip': html.escape('\n'.join(details))}
 
 
-def disk():
+def disk(mode='full'):
     usage = shutil.disk_usage(Path.home())
+    if mode == 'mini' and usage.free / usage.total >= 0.1:
+        return {'text': ''}
     return {'text': f'󰋊\u2005{usage.free / 2**30:.0f}G',
             'class': 'low' if usage.free / usage.total < 0.1 else 'normal',
             'tooltip': html.escape(f'Home filesystem\n{usage.free / 2**30:.1f} GiB free of {usage.total / 2**30:.1f} GiB\n'
@@ -151,7 +166,14 @@ def amount(value, suffix='B'):
         value /= 1024
 
 
-def network(interface, previous):
+def rates(rx, tx):
+    """'↓620K ↑22K'; no padding, so the gap after it matches the others."""
+    def short(value):
+        return f'{value / 1024:.0f}K' if value < 1000 * 1024 else f'{value / 2**20:.1f}M'
+    return f'↓{short(rx)} ↑{short(tx)}'
+
+
+def network(interface, previous, mode='full', compact=False):
     path = Path('/sys/class/net') / interface
     now = time.monotonic()
     try:
@@ -159,10 +181,10 @@ def network(interface, previous):
         sent = int((path / 'statistics/tx_bytes').read_text())
         carrier = (path / 'carrier').read_text().strip() == '1'
     except OSError:
-        return {'text': '󰤭', 'class': 'disconnected', 'tooltip': 'Wi-Fi unavailable\nClick to open iwctl'}, None
+        return {'text': '󰤮', 'class': 'disconnected', 'tooltip': 'Wi-Fi unavailable\nClick to open iwctl'}, None
     sample = (now, received, sent)
     if not carrier:
-        return {'text': '󰤭', 'class': 'disconnected', 'tooltip': 'Wi-Fi disconnected\nClick to open iwctl'}, sample
+        return {'text': '󰤮', 'class': 'disconnected', 'tooltip': 'Wi-Fi disconnected\nClick to open iwctl'}, sample
     rx, tx = (0, 0) if previous is None else (
         max(0, received - previous[1]) / (now - previous[0]),
         max(0, sent - previous[2]) / (now - previous[0]))
@@ -187,7 +209,31 @@ def network(interface, previous):
     details += [f'Interface: {interface}', 'Address: ' + (', '.join(ips) or 'pending'),
                 f'Gateway: {gateway}', f'Activity: ↓ {amount(rx, "B/s")}   ↑ {amount(tx, "B/s")}',
                 f'Transferred: ↓ {amount(received)}   ↑ {amount(sent)}', 'Click to open iwctl']
-    return {'text': '', 'class': 'wifi' if ips else 'linked', 'tooltip': html.escape('\n'.join(details))}, sample
+    icon = wifi_icon(link.get('signal', '')) if ips else '󰤫'
+    text = icon
+    if mode == 'full':
+        # Small screens keep the rates and drop the network name (it is in the tooltip).
+        name = '' if compact else link.get('SSID', '')
+        name = name if len(name) <= 10 else name[:9] + '…'
+        text = f'{icon}\u2005{name + "  " if name else ""}{rates(rx, tx)}'
+    return {'text': html.escape(text),
+            'class': 'wifi' if ips else 'linked', 'tooltip': html.escape('\n'.join(details))}, sample
+
+
+def wifi_icon(signal):
+    """One to four bars from the signal in dBm (e.g. '-58 dBm')."""
+    try:
+        dbm = float(signal.split()[0])
+    except (IndexError, ValueError):
+        return '󰤨'
+    bars = 4 if dbm >= -55 else 3 if dbm >= -65 else 2 if dbm >= -75 else 1
+    return ('󰤟', '󰤢', '󰤥', '󰤨')[bars - 1]
+
+
+def theme():
+    light = run('darkman', 'get') == 'light'
+    return {'text': '󰖨' if light else '󰽥', 'class': 'light' if light else 'dark',
+            'tooltip': f'{"Light" if light else "Dark"} theme\nClick to switch to {"dark" if light else "light"}'}
 
 
 def caps_lock():
@@ -292,11 +338,13 @@ def watch_dwl(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--music', choices=('play-pause', 'next', 'previous'))
-    parser.add_argument('--waybar', choices=('music', 'disk', 'tailscale', 'caps', 'dwl', 'network'), default='music')
+    parser.add_argument('--waybar', choices=('music', 'disk', 'tailscale', 'caps', 'dwl', 'network', 'theme'), default='music')
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--width', type=int, default=24)
     parser.add_argument('--monitor', default='')
     parser.add_argument('--interface', default='')
+    parser.add_argument('--mode', choices=('mini', 'full'), default='full')
+    parser.add_argument('--compact', action='store_true')
     args = parser.parse_args()
     if args.width < 2:
         parser.error('--width must be at least 2')
@@ -305,6 +353,9 @@ def main():
         return
     if args.waybar == 'dwl':
         watch_dwl(args)
+        return
+    if args.waybar == 'theme':
+        print(json.dumps(sized(theme())), flush=True)
         return
     track, changed, updated, previous, result, sample, sources = None, 0, -float('inf'), None, None, None, []
     previous_controls = None
@@ -322,20 +373,20 @@ def main():
                     runtime = Path(os.environ.get('DWL_RUNTIME_DIR', Path(os.environ['XDG_RUNTIME_DIR']) / 'dwl'))
                     for action, icon in (('prev', '󰒮'), ('next', '󰒭')):
                         with (runtime / f'music-{args.monitor}-{action}.json').open('a') as stream:
-                            stream.write(json.dumps({'text': icon if controls else ''}) + '\n')
+                            stream.write(json.dumps(sized({'text': icon if controls else ''})) + '\n')
                     previous_controls = controls
             result = music_display(track, args.width, int((now - changed) / .7), sources)
         elif args.waybar == 'caps':
-            result = {'text': 'CAPS' if caps_lock() else '', 'tooltip': 'Caps Lock is on', 'class': 'on'}
+            result = {'text': '󰘲' if caps_lock() else '', 'tooltip': 'Caps Lock is on', 'class': 'on'}
         elif args.waybar == 'network':
             if now - updated >= 2:
-                result, sample = network(args.interface, sample)
+                result, sample = network(args.interface, sample, args.mode, args.compact)
                 updated = now
         elif now - updated >= (30 if args.waybar == 'disk' else 15):
-            result = disk() if args.waybar == 'disk' else tailscale()
+            result = disk(args.mode) if args.waybar == 'disk' else tailscale(args.mode)
             updated = now
         if result != previous:
-            print(json.dumps(result), flush=True)
+            print(json.dumps(sized(result)), flush=True)
             previous = result
         if not args.watch:
             return

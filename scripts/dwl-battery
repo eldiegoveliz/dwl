@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Report both battery packs as one energy-weighted Waybar indicator."""
 import glob
+import os
+import re
 import html
 import json
 import sys
 from pathlib import Path
 
+mode = 'mini' if '--mini' in sys.argv else 'full'
 packs = []
 for entry in sorted(glob.glob('/sys/class/power_supply/BAT*')):
     path = Path(entry)
@@ -22,20 +25,52 @@ for entry in sorted(glob.glob('/sys/class/power_supply/BAT*')):
         now = float(read('charge_now')) * voltage / 1_000_000
         full = float(read('charge_full')) * voltage / 1_000_000
     if full:
-        packs.append((path.name, now, full, read('status'), read('capacity')))
+        packs.append((path.name, now, full, read('status'), read('capacity'), float(read('power_now'))))
 if not packs:
     result = {'text': '', 'tooltip': 'No battery detected', 'class': 'normal'}
 else:
     percent = round(100 * sum(p[1] for p in packs) / sum(p[2] for p in packs))
     percent = max(0, min(100, percent))
     charging = any(p[3] == 'Charging' for p in packs)
-    icon = '' if charging else ('󰂃' if percent < 15 else '󰁹')
+    try:
+        plugged = any(Path(p).read_text().strip() == '1'
+                      for p in glob.glob('/sys/class/power_supply/A*/online'))
+    except OSError:
+        plugged = False
+    # Ten steps that fill with the charge: a bolt while charging, a plug when
+    # on AC but held (charge thresholds), an alert when low.
+    step = max(0, min(9, (percent + 5) // 10 - 1))
+    charging_icons = ['\U000f089c', '\U000f0086', '\U000f0087', '\U000f0088', '\U000f089d', '\U000f0089', '\U000f089e', '\U000f008a', '\U000f008b', '\U000f0085']
+    level_icons = ['\U000f007a', '\U000f007b', '\U000f007c', '\U000f007d', '\U000f007e', '\U000f007f', '\U000f0080', '\U000f0081', '\U000f0082', '\U000f0079']
+    if charging:
+        icon = charging_icons[step]
+    elif plugged:
+        icon = '󰚥'
+    elif percent < 15:
+        icon = '󰂃'
+    else:
+        icon = level_icons[step]
     tooltip = '\n'.join(html.escape(f'{p[0]}: {p[4]}% · {p[3]}') for p in packs)
-    result = {'text': f'{icon}\u2005{percent}%', 'tooltip': tooltip,
-              'class': 'charging' if charging else ('low' if percent < 15 else 'normal')}
+    # Mini: icon only, unless charging or low. Full: percentage and time left.
+    text = f'{icon}\u2005{percent}%'
+    power = sum(p[5] for p in packs)
+    if power > 0 and (charging or not plugged):
+        remaining = sum(p[2] - p[1] for p in packs) if charging else sum(p[1] for p in packs)
+        minutes = round(60 * remaining / power)
+        left = f'{minutes // 60}h{minutes % 60:02d}m'
+        tooltip += html.escape(f'\n{left} until {"full" if charging else "empty"}')
+        if mode == 'full':
+            text += f' · {left}'
+    if mode == 'mini' and not charging and percent >= 30:
+        text = icon
+    result = {'text': text, 'tooltip': tooltip,
+              'class': 'charging' if charging else 'plugged' if plugged else ('low' if percent < 15 else 'normal')}
 if '--yambar' in sys.argv:
     print(f'battery_text|string|{result["text"]}')
     print(f'charging|bool|{str(result["class"] == "charging").lower()}')
     print(f'low|bool|{str(result["class"] == "low").lower()}\n')
 else:
+    scale = os.environ.get('DWL_BAR_ICON_SCALE', '')
+    if scale:  # large screens: icons bigger than the text
+        result['text'] = re.sub('([\U000f0000-\U000fffff]+)', f"<span size='{scale}'>\\1</span>", result['text'])
     print(json.dumps(result))

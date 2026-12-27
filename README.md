@@ -30,7 +30,15 @@ source and downloaded community patches stay in `~/.cache/dwl-config-install/ric
 | `wallpaper.conf` | Dark and light wallpaper paths |
 
 Darkman switches the bar, launcher, notifications, wallpaper, and open Foot
-windows. The default bar hides CPU/RAM; full mode restores them. Battery status
+windows. The bar has two modes. Mini (the default, Super+Shift+S) shows icons and
+the time; disk and Tailscale appear only when disk space is low or Tailscale is
+offline, and battery shows its percentage only when charging or below 30%. Full
+(Super+S) shows every reading: a speedometer for CPU load, temperature, RAM, disk, Wi-Fi rates
+(and the network name on wide screens), Tailscale peers, the connected Bluetooth
+device and its battery level, volume, battery percentage with time left, and the full
+date. On screens 1600px and wider the bar is taller and its icons are drawn 25% larger
+than the text. Alerts (Caps Lock, low disk or battery, high CPU temperature) turn the
+item the alert color with an underline and a slow pulse. Battery status
 combines both packs by stored energy rather than averaging their percentages.
 New windows appear after the focused tiled window, preserving the existing
 master. Opening from a floating window appends to the stack.
@@ -53,17 +61,19 @@ silent, so it does not count as something playing.
 Right-click to open ncmpcpp. When no player is available, clicking opens ncmpcpp.
 With no player, the center shows only an em dash.
 Wi-Fi shows an icon; hover shows the network name, signal, IP, gateway, and live
-download/upload rates. CPU and RAM use icons in full mode with details on hover. Disk
+download/upload rates. Icons follow state: Wi-Fi bars follow signal, the volume
+icon follows level and output, the battery fills with charge (a plug while on AC
+but held at its charge threshold), and the theme button shows the current mode. Disk
 shows available space on the home filesystem and turns red below 10% free.
-`TS 2` means Tailscale is connected with two peers online; click for status.
-A faded `TS off` means it is not connected; hover shows any reported problem.
+The network icon with `2` means Tailscale is connected with two peers online; click
+for status. A faded unplugged icon means it is not connected; hover shows any reported problem.
 Bluetooth shows power/connection state; hover lists connected devices and
 battery levels when supplied. Click to open Blueman, or right-click for
 bluetoothctl in a terminal. The bar displays the adapter's existing power state.
 Super+Shift+B toggles Bluetooth. Turning it on scans for eight seconds, then
 tries to reconnect paired devices, skipping those already connected. Turning
 it off only powers down the adapter.
-CAPS appears only while Caps Lock is enabled. Song and window titles occupy less
+A caps-lock icon (arrow over a bar) appears only while Caps Lock is enabled. Song and window titles occupy less
 space on smaller displays to leave room for the right-side indicators.
 
 Waybar reads tags, layout, and the focused title from dwl's existing stdout.

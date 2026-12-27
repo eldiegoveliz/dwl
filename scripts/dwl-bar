@@ -31,8 +31,11 @@ while :; do
         outputs=$current
         for monitor in $outputs; do
             width=$(wlr-randr --json | jq -r --arg monitor "$monitor" '.[] | select(.name == $monitor) | (.scale // 1) as $scale | .modes[] | select(.current) | (.width / $scale | floor)')
+            # Screens 1600px and wider: icons 25% bigger than the text.
+            scale=; [ "${width:-1366}" -lt 1600 ] || scale=125%
+            export DWL_BAR_ICON_SCALE=$scale
             "$config/scripts/dwl-bar-render" "$monitor" "${width:-1366}" "$bar_mode"
-            waybar --config="$runtime/waybar-$monitor.json" --style="$runtime/waybar.css" &
+            waybar --config="$runtime/waybar-$monitor.json" --style="$runtime/waybar-$monitor.css" &
             pids="$pids $!"
         done
     fi

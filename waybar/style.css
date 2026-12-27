@@ -18,7 +18,7 @@ window#waybar { background: transparent; color: @foreground; }
 window#waybar > box { background: @bar_bg; padding: 0 10px; }
 
 #custom-dwl, #clock, #custom-caps, #custom-disk, #custom-tailscale,
-#cpu, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme,
+#cpu, #temperature, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme,
 #custom-music, #custom-music-prev, #custom-music-next {
   padding: 0 4px;
   transition: background-color 120ms ease-out, color 120ms ease-out;
@@ -39,22 +39,33 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #custom-dwl { padding-left: 16px; }
 /* Reserve the icons' actual width instead of letting them overhang an 8px cell. */
 .modules-right * { font-family: "GeistMono Nerd Font Propo"; }
-#resources, #connectivity, #audio-power { margin-left: 0; }
-#clock { margin-left: 4px; padding-left: 3px; padding-right: 0; font-weight: 600; }
+/* 8px between items in a group; 14px between groups and before the clock. */
+#custom-disk, #cpu, #temperature, #memory, #custom-tailscale, #custom-network, #bluetooth,
+#pulseaudio, #custom-battery, #custom-theme { padding: 0 4px; }
+#connectivity, #audio-power { margin-left: 6px; }
+#clock { margin-left: 0; padding-left: 3px; padding-right: 0; font-weight: 600; }
 #custom-music { padding: 0 3px; }
 #custom-music-prev, #custom-music-next { padding: 0 6px; color: @muted; }
-#cpu, #memory, #custom-disk, #custom-music.idle, #custom-music.paused,
+#cpu, #temperature, #memory, #custom-disk, #custom-music.idle, #custom-music.paused,
 #custom-music.stopped { color: @muted; }
-#custom-music.playing, #custom-tailscale.online, #custom-battery.charging,
+#custom-music.playing, #custom-tailscale.online, #custom-battery.charging, #custom-battery.plugged,
 #custom-theme, #bluetooth.connected { color: @foreground; }
-#custom-caps, #custom-disk.low, #custom-battery.low {
-  color: @on_accent;
-  background: @urgent;
+/* Alerts: no filled box. The item itself turns the alert color, gets a short
+   underline, and breathes slowly so it catches the eye without shouting. */
+@keyframes alert-breathe {
+  from { color: @urgent; box-shadow: inset 0 -2px alpha(@urgent, 0.9); }
+  to { color: alpha(@urgent, 0.45); box-shadow: inset 0 -2px alpha(@urgent, 0.25); }
+}
+#custom-caps, #custom-disk.low, #custom-battery.low, #temperature.critical {
+  color: @urgent;
+  font-weight: 700;
+  box-shadow: inset 0 -2px @urgent;
+  animation: alert-breathe 1.6s ease-in-out infinite alternate;
 }
 #custom-network.disconnected, #custom-tailscale.offline,
 #bluetooth.off, #bluetooth.disabled { color: @muted; }
 
-#clock:hover, #custom-disk:hover, #custom-tailscale:hover, #cpu:hover,
+#clock:hover, #custom-disk:hover, #custom-tailscale:hover, #cpu:hover, #temperature:hover,
 #memory:hover, #custom-network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-battery:hover,
 #custom-theme:hover, #custom-music:hover, #custom-music-prev:hover,
 #custom-music-next:hover { background: alpha(@accent, 0.14); }

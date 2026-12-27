@@ -33,25 +33,61 @@ for control in ('prev', 'next'):
         path.write_text(json.dumps({'text': ''}) + '\n')
     bar[f'custom/music-{control}']['exec'] = shlex.join(['tail', '-n', '1', '-F', '-s', '.1', str(path)])
 compact = width < 1600
+# Set by dwl-bar for large screens; status scripts read the same variable.
+ICON_SCALE = os.environ.get('DWL_BAR_ICON_SCALE', '')
+# Larger screens get a taller bar and bigger icons; text keeps its size.
+style = (runtime / 'waybar.css').read_text()
+if not compact:
+    bar['height'] = 38
+(runtime / f'waybar-{monitor}.css').write_text(style)
+# Mini is for glancing: icons, the time, and only alerts that need attention.
+# Full is a dashboard: every reading with numbers and the full date.
 if mode == 'mini':
-    bar['group/resources']['modules'] = [m for m in bar['group/resources']['modules'] if m not in ('cpu', 'memory')]
-if compact:
-    bar['clock']['format'] = '{:%d %b  %H:%M}'
+    bar['group/resources']['modules'] = [m for m in bar['group/resources']['modules']
+                                         if m not in ('cpu', 'temperature', 'memory')]
+    bar['clock']['format'] = '{:%H:%M}'
+    bar['pulseaudio']['format'] = '{icon}'
+    bar['pulseaudio']['format-muted'] = '󰝟'
+else:
+    # Icons that change with the level instead of percentages; numbers are on hover.
+    bar['cpu']['format'] = '{icon}'  # speedometer: slow, medium, fast
+    bar['bluetooth']['format-connected'] = '󰂱\u2005{device_alias}'
+    bar['bluetooth']['format-connected-battery'] = '󰂱\u2005{device_alias} {icon}'
+    bar['bluetooth']['format-icons'] = ['󰁺', '󰁻', '󰁼', '󰁽', '󰁾',
+                                        '󰁿', '󰂀', '󰂁', '󰂂', '󰁹']
+    bar['clock']['format'] = '{:%a %d %b  %H:%M}'
 wifi = next((p.name for p in Path('/sys/class/net').iterdir() if (p / 'wireless').is_dir()), '')
-for name in ('dwl', 'music', 'disk', 'tailscale', 'caps', 'network'):
+for name in ('dwl', 'music', 'disk', 'tailscale', 'caps', 'network', 'theme'):
     command = [str(config / 'scripts/dwl-bar-status'), '--waybar', name]
     if name in ('dwl', 'music', 'caps', 'network'):
         command.append('--watch')
     if name == 'dwl':
-        command += ['--monitor', monitor, '--width', '12' if compact else '24']
+        command += ['--monitor', monitor, '--width', str((12 if compact else 24) if mode == 'full' else (20 if compact else 36))]
     if name == 'music':
-        size = 18 if compact else 30
+        size = (18 if compact else 30) if mode == 'full' else (14 if compact else 24)
         command += ['--monitor', monitor, '--width', str(size)]
         bar['custom/music']['min-length'] = 1
         bar['custom/music']['max-length'] = size + 2
     if name == 'network':
-        command += ['--interface', wifi]
+        command += ['--interface', wifi] + (['--compact'] if compact else [])
+    if name in ('disk', 'tailscale', 'network'):
+        command += ['--mode', mode]
     bar['custom/' + name]['exec'] = shlex.join(command)
-bar['custom/battery']['exec'] = shlex.quote(str(config / 'scripts/dwl-battery'))
+bar['custom/battery']['exec'] = shlex.join([str(config / 'scripts/dwl-battery')] + (['--mini'] if mode == 'mini' else []))
+if ICON_SCALE:
+    import re
+    icon = re.compile('([\ue000-\uf8ff\U000f0000-\U000fffff]+)')
+    def bigger(value):
+        if isinstance(value, str):
+            return icon.sub(f"<span size='{ICON_SCALE}'>\\1</span>", value)
+        if isinstance(value, list):
+            return [bigger(v) for v in value]
+        if isinstance(value, dict):
+            return {k: bigger(v) for k, v in value.items()}
+        return value
+    for name in ('cpu', 'memory', 'temperature', 'bluetooth', 'pulseaudio', 'custom/theme'):
+        for key, value in list(bar.get(name, {}).items()):
+            if key.startswith('format'):
+                bar[name][key] = bigger(value)
 runtime.mkdir(parents=True, exist_ok=True)
 (runtime / f'waybar-{monitor}.json').write_text(json.dumps(bar, indent=2) + '\n')
