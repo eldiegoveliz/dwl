@@ -55,13 +55,19 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #custom-music.stopped { color: @muted; }
 #custom-music.playing, #custom-tailscale.online, #custom-battery.charging, #custom-battery.plugged,
 #custom-theme, #bluetooth.connected { color: @foreground; }
+/* Warnings: the reading turns the alert color. CPU and RAM from 85%,
+   CPU temperature from 80 °C, disk under 15% free. */
+#cpu.warning, #memory.warning, #temperature.warning, #custom-disk.warning { color: @urgent; }
+
 /* Alerts: no filled box. The item itself turns the alert color, gets a short
    underline, and breathes slowly so it catches the eye without shouting. */
 @keyframes alert-breathe {
   from { color: @urgent; box-shadow: inset 0 -2px alpha(@urgent, 0.9); }
   to { color: alpha(@urgent, 0.45); box-shadow: inset 0 -2px alpha(@urgent, 0.25); }
 }
-#custom-caps, #custom-disk.low, #custom-battery.low, #temperature.critical {
+/* Critical: CPU and RAM from 95%, CPU temperature from 90 °C, disk under 10% free. */
+#custom-caps, #custom-disk.low, #custom-battery.low, #temperature.critical,
+#cpu.critical, #memory.critical {
   color: @urgent;
   font-weight: 700;
   box-shadow: inset 0 -2px @urgent;

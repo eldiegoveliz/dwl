@@ -154,7 +154,8 @@ def disk(mode='full'):
     if mode == 'mini' and usage.free / usage.total >= 0.1:
         return {'text': ''}
     return {'text': f'󰋊\u2005{usage.free / 2**30:.0f}G',
-            'class': 'low' if usage.free / usage.total < 0.1 else 'normal',
+            # Red under 15% free, the pulsing alert under 10%.
+            'class': 'low' if usage.free / usage.total < 0.1 else 'warning' if usage.free / usage.total < 0.15 else 'normal',
             'tooltip': html.escape(f'Home filesystem\n{usage.free / 2**30:.1f} GiB free of {usage.total / 2**30:.1f} GiB\n'
                                   f'{usage.used / usage.total:.0%} used\nClick for disk usage')}
 

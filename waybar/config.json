@@ -77,6 +77,7 @@
   },
   "cpu": {
     "interval": 3,
+    "states": { "warning": 85, "critical": 95 },
     "format": "{icon}\u2005{usage}%",
     "format-icons": ["󰾆", "󰾅", "󰓅"],
     "tooltip-format": "CPU: {usage}% · load {load}\nClick to open htop",
@@ -86,13 +87,15 @@
     "interval": 5,
     "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
     "input-filename": "temp1_input",
-    "critical-threshold": 85,
+    "warning-threshold": 80,
+    "critical-threshold": 90,
     "format": "󰔏\u2005{temperatureC}°",
     "tooltip-format": "CPU package: {temperatureC} °C\nClick to open htop",
     "on-click": "dwl-bar-action system"
   },
   "memory": {
     "interval": 3,
+    "states": { "warning": 85, "critical": 95 },
     "format": "󰍛\u2005{percentage}%",
     "tooltip-format": "RAM: {used:.1f} / {total:.1f} GiB ({percentage}%)\nAvailable: {avail:.1f} GiB\nSwap: {swapUsed:.1f} / {swapTotal:.1f} GiB\nClick to open htop",
     "on-click": "dwl-bar-action system"

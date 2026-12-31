@@ -38,7 +38,9 @@ offline, and battery shows its percentage only when charging or below 30%. Full
 device and its battery level, volume, battery percentage with time left, and the full
 date. On screens 1600px and wider the bar is taller and its icons are drawn 25% larger
 than the text. Alerts (Caps Lock, low disk or battery, high CPU temperature) turn the
-item the alert color with an underline and a slow pulse. Battery status
+item the alert color with an underline and a slow pulse. Readings turn red as a
+warning and pulse when critical: CPU load and RAM at 85% / 95%, CPU temperature at
+80 / 90 °C (the i5-6200U throttles near 100 °C), disk under 15% / 10% free. Battery status
 combines both packs by stored energy rather than averaging their percentages.
 New windows appear after the focused tiled window, preserving the existing
 master. Opening from a floating window appends to the stack.
