@@ -6,8 +6,12 @@ padding=14
 border-size=0
 border-radius=0
 anchor=top-right
-default-timeout=6000
+default-timeout=10000
 max-visible=4
+max-history=50
+layer=overlay
+# Refresh the badge on the bar.
+on-notify=exec sleep 0.2; pkill -RTMIN+8 -x waybar
 background-color=#${background}${surface_alpha}
 text-color=#${foreground}ff
 progress-color=over #${foreground}33
@@ -19,9 +23,18 @@ background-color=#${urgent}e8
 text-color=#${background}ff
 
 [app-name=dwl-brightness]
+history=0
+on-notify=none
 group-by=app-name
 default-timeout=1400
 format=<b>%s</b>
 
 [app-name=dwl-brightness group-index=0]
 invisible=0
+
+# Song changes still pop up, but stay out of the history.
+[app-name=RustMusic]
+history=0
+
+[app-name=RustMusic app-icon=RustMusic]
+invisible=1

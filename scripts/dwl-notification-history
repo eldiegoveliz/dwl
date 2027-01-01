@@ -1,0 +1,43 @@
+#!/bin/sh
+# Drawer of past notifications: titles only, newest first, • marks new ones.
+# Enter shows one in full. Typing also searches the hidden text.
+set -eu
+config=${DWL_CONFIG_DIR:-$HOME/.config/dwl}
+# Opening it again closes it.
+if pkill -u "$(id -u)" -f '^fuzzel .*--width=42 --anchor=top-right'; then exit 0; fi
+drawer() {
+    "$config/scripts/dwl-launcher" --dmenu --only-match --minimal-lines --width=42 \
+        --anchor=top-right --x-margin=12 --y-margin=12 "$@"
+}
+seen=$("$config/scripts/dwl-notification-count" new)
+history=$({ makoctl list -j; makoctl history -j; } | jq -sc '
+    add | map(select(.app_name != "RustMusic" and (.app_name | startswith("dwl-") | not))) | sort_by(-.id)')
+"$config/scripts/dwl-notification-count" seen
+if [ "$history" = '[]' ]; then
+    printf 'No notifications\n' | drawer --hide-prompt --lines=1 >/dev/null || true
+    exit 0
+fi
+# A title used more than once gets the start of its text, to tell them apart.
+rows=$(printf '%s' "$history" | jq -r --argjson seen "$seen" '
+    def line: (. // "") | gsub("<[^>]*>|[[:cntrl:]]+"; " ") | gsub("^ +| +$"; "");
+    (group_by(.summary) | map(select(length > 1)[0].summary)) as $repeated
+    | to_entries[] | .key as $i | .value
+    | ((.summary | line) + (if (.summary | IN($repeated[])) and (.body | line) != "" then ": " + (.body | line) else "" end)) as $title
+    | [$i, (if .id > $seen then "• " else "  " end)
+           + (if ($title | length) > 39 then $title[:38] + "…" else $title end),
+       ([.app_name, .summary, .body] | map(line) | join(" "))] | join("\t")')
+index=0
+while :; do
+    index=$(printf '%s\n' "$rows" | drawer --with-nth=2 --match-nth=3 --accept-nth=1 \
+        --select-index="$index" --lines=12 --prompt='󰂚 › ') || exit 0
+    case "$index" in ''|*[!0-9]*) exit 0 ;; esac
+    text=$(printf '%s' "$history" | jq -r --argjson i "$index" '
+        .[$i] | [.summary, .body, "— " + .app_name] | map(select(. != null and . != "")) | join("\n\n")
+        | gsub("<[^>]*>"; "")')
+    choice=$(printf '← Back\nCopy text\n' | drawer --hide-prompt --index --lines=2 --mesg="$text") || exit 0
+    case "$choice" in
+        0) ;;
+        1) printf '%s' "$text" | wl-copy; exit 0 ;;
+        *) exit 0 ;;
+    esac
+done

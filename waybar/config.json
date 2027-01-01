@@ -18,7 +18,7 @@
   },
   "group/audio-power": {
     "orientation": "horizontal",
-    "modules": ["pulseaudio", "custom/battery", "custom/theme"]
+    "modules": ["pulseaudio", "custom/battery", "custom/theme", "custom/notifications"]
   },
   "custom/dwl": {
     "return-type": "json",
@@ -145,5 +145,11 @@
     "return-type": "json",
     "interval": 3,
     "on-click": "dwl-bar-action theme"
+  },
+  "custom/notifications": {
+    "return-type": "json",
+    "interval": 30,
+    "signal": 8,
+    "on-click": "dwl-bar-action notifications"
   }
 }

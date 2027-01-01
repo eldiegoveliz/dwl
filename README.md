@@ -131,6 +131,7 @@ and its `harmonize` filter to coordinate terminal colors with the wallpaper.
 | Super+T / Super+F / Super+M | Tile/floating/monocle |
 | Super+1–9 / Super+Shift+1–9 | View a tag/move a window to a tag |
 | Super+Shift+E | Fullscreen |
+| Super+Shift+N, or the bell in the bar | Search notifications; Enter shows one in full. The badge counts new ones |
 | Super+Shift+F / Super+Shift+T | Firefox Nightly/T3 Code |
 | Super+E / Super+Shift+M / Super+C | lf/ncmpcpp/calcurse |
 | Super+Print / Super+Shift+Print | Full/region screenshot, saved and copied |

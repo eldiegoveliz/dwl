@@ -18,7 +18,7 @@ window#waybar { background: transparent; color: @foreground; }
 window#waybar > box { background: @bar_bg; padding: 0 10px; }
 
 #custom-dwl, #clock, #custom-caps, #custom-disk, #custom-tailscale,
-#cpu, #temperature, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme,
+#cpu, #temperature, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme, #custom-notifications,
 #custom-music, #custom-music-prev, #custom-music-next {
   padding: 0 4px;
   transition: background-color 120ms ease-out, color 120ms ease-out;
@@ -46,7 +46,7 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 .modules-right * { font-family: "GeistMono Nerd Font Propo"; }
 /* 8px between items in a group; 14px between groups and before the clock. */
 #custom-disk, #cpu, #temperature, #memory, #custom-tailscale, #custom-network, #bluetooth,
-#pulseaudio, #custom-battery, #custom-theme { padding: 0 4px; }
+#pulseaudio, #custom-battery, #custom-theme, #custom-notifications { padding: 0 4px; }
 #connectivity, #audio-power { margin-left: 6px; }
 #clock { margin-left: 0; padding-left: 3px; padding-right: 0; font-weight: 600; }
 #custom-music { padding: 0 3px; }
@@ -54,7 +54,7 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #cpu, #temperature, #memory, #custom-disk, #custom-music.idle, #custom-music.paused,
 #custom-music.stopped { color: @muted; }
 #custom-music.playing, #custom-tailscale.online, #custom-battery.charging, #custom-battery.plugged,
-#custom-theme, #bluetooth.connected { color: @foreground; }
+#custom-theme, #custom-notifications, #bluetooth.connected { color: @foreground; }
 /* Warnings: the reading turns the alert color. CPU and RAM from 85%,
    CPU temperature from 80 °C, disk under 15% free. */
 #cpu.warning, #memory.warning, #temperature.warning, #custom-disk.warning { color: @urgent; }
@@ -78,7 +78,7 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 
 #clock:hover, #custom-disk:hover, #custom-tailscale:hover, #cpu:hover, #temperature:hover,
 #memory:hover, #custom-network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-battery:hover,
-#custom-theme:hover, #custom-music:hover, #custom-music-prev:hover,
+#custom-theme:hover, #custom-notifications:hover, #custom-music:hover, #custom-music-prev:hover,
 #custom-music-next:hover { background: alpha(@accent, 0.14); }
 
 /* Same glass as notifications. */

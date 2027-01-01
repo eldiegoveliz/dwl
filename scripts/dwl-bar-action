@@ -28,6 +28,7 @@ case ${1:-} in
         fi
         exec "$config/scripts/dwl-terminal" sh -c 'cal; read -r reply' ;;
     battery) exec "$config/scripts/dwl-terminal" sh -c 'upower -d; printf "\nPress Enter to close."; read -r reply' ;;
+    notifications) exec "$config/scripts/dwl-notification-history" ;;
     theme)
         mode=$(darkman get)
         case "$mode" in light) exec darkman set dark ;; *) exec darkman set light ;; esac ;;

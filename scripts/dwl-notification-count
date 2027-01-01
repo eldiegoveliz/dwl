@@ -1,0 +1,24 @@
+#!/bin/sh
+# Bell for the bar, with a badge for notifications since the drawer was last opened.
+# "seen" marks everything so far as seen; "new" prints the last seen id.
+set -eu
+seen_file=${DWL_RUNTIME_DIR:-$XDG_RUNTIME_DIR/dwl}/notifications-seen
+# Ids start over when Mako restarts, so remember which Mako they belong to.
+pid=$(pgrep -o -u "$(id -u)" -x mako || echo 0)
+seen=0
+if read -r old_pid old_seen 2>/dev/null < "$seen_file" && [ "$old_pid" = "$pid" ]; then seen=$old_seen; fi
+all=$({ makoctl list -j; makoctl history -j; } 2>/dev/null | jq -sc 'add // []') || all='[]'
+case ${1:-} in
+    new) echo "$seen"; exit ;;
+    seen)
+        printf '%s %s\n' "$pid" "$(printf '%s' "$all" | jq '[.[].id, 0] | max')" > "$seen_file"
+        pkill -RTMIN+8 -u "$(id -u)" -x waybar || true
+        exit ;;
+esac
+printf '%s' "$all" | jq -c --argjson seen "$seen" --arg red "#${urgent:-b94452}" --arg scale "${DWL_BAR_ICON_SCALE:-}" '
+    [.[] | select(.id > $seen and .app_name != "RustMusic" and (.app_name | startswith("dwl-") | not))] | length as $n
+    | (if $scale == "" then "󰂚" else "<span size=\"\($scale)\">󰂚</span>" end) as $bell
+    | ["", "󰲠", "󰲢", "󰲤", "󰲦", "󰲨", "󰲪", "󰲬", "󰲮", "󰲰", "󰲲"][[$n, 10] | min] as $badge
+    | {text: (if $n == 0 then $bell else "\($bell)<span color=\"\($red)\" size=\"115%\" rise=\"2pt\">\($badge)</span>" end),
+       class: (if $n == 0 then "empty" else "unread" end),
+       tooltip: "\(if $n == 0 then "No new notifications" else "\($n) new" end)\nClick or Super+Shift+N to open"}'

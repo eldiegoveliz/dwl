@@ -140,6 +140,7 @@ static const char *mutevol[] = { "dwl-controls", "volume", "mute", NULL };
 static const char *barcmd[] = { "dwl-status-mode", "toggle", NULL };
 static const char *slfull[] = { "dwl-status-mode", "full", NULL };
 static const char *slmini[] = { "dwl-status-mode", "mini", NULL };
+static const char *notifhistory[] = { "dwl-notification-history", NULL };
 static const char *monitortoggle[] = { "dwl-monitor-toggle", NULL };
 
 static const Key keys[] = {
@@ -187,6 +188,7 @@ static const Key keys[] = {
 	{ MODKEY,                       	XKB_KEY_s,      spawn,          {.v = slfull } },
 	{ MODKEY|WLR_MODIFIER_SHIFT,            XKB_KEY_s,      spawn,          {.v = slmini } },
 	{ MODKEY|WLR_MODIFIER_SHIFT,            XKB_KEY_d,      spawn,          {.v = monitortoggle } },
+	{ MODKEY|WLR_MODIFIER_SHIFT,            XKB_KEY_n,      spawn,          {.v = notifhistory } },
 	{ MODKEY|WLR_MODIFIER_SHIFT,            XKB_KEY_m,      spawn,          {.v = ncmpcppcmd } },
 	{ MODKEY|WLR_MODIFIER_SHIFT, 		XKB_KEY_t,	spawn,	 	{.v = t3codecmd } },
 	{ MODKEY|WLR_MODIFIER_SHIFT,            XKB_KEY_f,      spawn,          {.v = firefoxcmd } },

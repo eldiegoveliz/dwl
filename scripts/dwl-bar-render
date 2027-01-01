@@ -74,6 +74,7 @@ for name in ('dwl', 'music', 'disk', 'tailscale', 'caps', 'network', 'theme'):
         command += ['--mode', mode]
     bar['custom/' + name]['exec'] = shlex.join(command)
 bar['custom/battery']['exec'] = shlex.join([str(config / 'scripts/dwl-battery')] + (['--mini'] if mode == 'mini' else []))
+bar['custom/notifications']['exec'] = str(config / 'scripts/dwl-notification-count')
 if ICON_SCALE:
     import re
     icon = re.compile('([\ue000-\uf8ff\U000f0000-\U000fffff]+)')
