@@ -88,7 +88,8 @@ one. Programs opened through `dwl-terminal` get app_id `foot.<program>` (e.g.
 `foot.ncmpcpp`) so they can have their own icon.
 All tags are pills: the current tag is filled (tinted on an unfocused monitor), tags
 with windows are bold on a soft tint, empty tags are faded with a thin outline, and
-urgent tags are red.
+urgent tags are red. Mini hides empty tags until you switch to them or they get a
+window; full always shows all nine.
 Click a tag to switch; right-click to toggle it alongside the selected tags.
 Click the layout/title area to cycle layouts, right-click for monocle, and
 middle-click to promote the focused window to master, as in the dwm workflow.

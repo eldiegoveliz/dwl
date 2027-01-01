@@ -466,6 +466,9 @@ def watch_dwl(args):
             tooltip = f'Tag {i}' + ''.join(f'\n{app_icon(n)}  {n}' for n in names)
             tag = sized({'text': f'{i}\u2005{icons}' if icons else str(i), 'class': classes,
                          'tooltip': html.escape(tooltip + '\nClick: switch · right-click: toggle alongside current tags')})
+            # Mini shows only tags in use; empty text hides the pill.
+            if args.mode == 'mini' and not (occupied | selected | urgent) & bit:
+                tag['text'] = ''
             if tag != previous_tags.get(i):
                 target = tag_runtime / f'tag-{args.monitor}-{i}.json'
                 with target.open('a') as stream:

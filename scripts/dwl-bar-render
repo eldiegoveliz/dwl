@@ -21,7 +21,7 @@ for i, name in enumerate(tags, 1):
         path.write_text(json.dumps({'text': str(i), 'class': ['tag'], 'tooltip': f'Tag {i}'}) + '\n')
     action = str(config / 'scripts/dwl-bar-action')
     bar[name] = {'return-type': 'json', 'exec': shlex.join(['tail', '-n', '1', '-F', '-s', '.1', str(path)]),
-                 'exec-on-event': False,
+                 'exec-on-event': False, 'hide-empty-text': True,
                  'on-click': shlex.join([action, 'tag', str(i)]),
                  'on-click-right': shlex.join([action, 'toggle-tag', str(i)])}
 bar['custom/dwl']['on-click'] = shlex.join([action, 'layout'])
@@ -70,7 +70,7 @@ for name in ('dwl', 'music', 'disk', 'tailscale', 'caps', 'network', 'theme'):
         bar['custom/music']['max-length'] = size + 2
     if name == 'network':
         command += ['--interface', wifi] + (['--compact'] if compact else [])
-    if name in ('disk', 'tailscale', 'network'):
+    if name in ('dwl', 'disk', 'tailscale', 'network'):
         command += ['--mode', mode]
     bar['custom/' + name]['exec'] = shlex.join(command)
 bar['custom/battery']['exec'] = shlex.join([str(config / 'scripts/dwl-battery')] + (['--mini'] if mode == 'mini' else []))
