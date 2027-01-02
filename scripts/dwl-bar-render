@@ -32,6 +32,8 @@ for control in ('prev', 'next'):
     if not path.exists():
         path.write_text(json.dumps({'text': ''}) + '\n')
     bar[f'custom/music-{control}']['exec'] = shlex.join(['tail', '-n', '1', '-F', '-s', '.1', str(path)])
+# dwl-controls replaces this file after every brightness change.
+bar['custom/brightness']['exec'] = shlex.join(['tail', '-n', '1', '-F', '-s', '.1', str(runtime / 'brightness.json')])
 compact = width < 1600
 # Set by dwl-bar for large screens; status scripts read the same variable.
 ICON_SCALE = os.environ.get('DWL_BAR_ICON_SCALE', '')
@@ -46,6 +48,7 @@ if mode == 'mini':
     bar['group/resources']['modules'] = [m for m in bar['group/resources']['modules']
                                          if m not in ('cpu', 'temperature', 'memory')]
     bar['clock']['format'] = '{:%H:%M}'
+    bar['custom/brightness']['format'] = '{icon}'
     bar['pulseaudio']['format'] = '{icon}'
     bar['pulseaudio']['format-muted'] = '󰝟'
 else:
@@ -86,7 +89,7 @@ if ICON_SCALE:
         if isinstance(value, dict):
             return {k: bigger(v) for k, v in value.items()}
         return value
-    for name in ('cpu', 'memory', 'temperature', 'bluetooth', 'pulseaudio', 'custom/theme'):
+    for name in ('cpu', 'memory', 'temperature', 'bluetooth', 'custom/brightness', 'pulseaudio', 'custom/theme'):
         for key, value in list(bar.get(name, {}).items()):
             if key.startswith('format'):
                 bar[name][key] = bigger(value)

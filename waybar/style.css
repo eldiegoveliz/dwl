@@ -1,5 +1,7 @@
 @define-color bar_bg alpha(#${background}, ${bar_alpha});
 @define-color on_accent #${background};
+/* Same glass as notifications: tooltips and the panel. */
+@define-color surface alpha(#${background}, ${surface_opacity});
 @define-color foreground #${foreground};
 @define-color muted #${muted};
 @define-color accent #${accent};
@@ -18,7 +20,7 @@ window#waybar { background: transparent; color: @foreground; }
 window#waybar > box { background: @bar_bg; padding: 0 10px; }
 
 #custom-dwl, #clock, #custom-caps, #custom-disk, #custom-tailscale,
-#cpu, #temperature, #memory, #custom-network, #bluetooth, #pulseaudio, #custom-battery, #custom-theme, #custom-notifications,
+#cpu, #temperature, #memory, #custom-network, #bluetooth, #custom-brightness, #pulseaudio, #custom-battery, #custom-theme, #custom-notifications,
 #custom-music, #custom-music-prev, #custom-music-next {
   padding: 0 4px;
   transition: background-color 120ms ease-out, color 120ms ease-out;
@@ -46,7 +48,7 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 .modules-right * { font-family: "GeistMono Nerd Font Propo"; }
 /* 8px between items in a group; 14px between groups and before the clock. */
 #custom-disk, #cpu, #temperature, #memory, #custom-tailscale, #custom-network, #bluetooth,
-#pulseaudio, #custom-battery, #custom-theme, #custom-notifications { padding: 0 4px; }
+#custom-brightness, #pulseaudio, #custom-battery, #custom-theme, #custom-notifications { padding: 0 4px; }
 #connectivity, #audio-power { margin-left: 6px; }
 #clock { margin-left: 0; padding-left: 3px; padding-right: 0; font-weight: 600; }
 #custom-music { padding: 0 3px; }
@@ -77,10 +79,9 @@ window#waybar > box { background: @bar_bg; padding: 0 10px; }
 #bluetooth.off, #bluetooth.disabled { color: @muted; }
 
 #clock:hover, #custom-disk:hover, #custom-tailscale:hover, #cpu:hover, #temperature:hover,
-#memory:hover, #custom-network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-battery:hover,
+#memory:hover, #custom-network:hover, #bluetooth:hover, #custom-brightness:hover, #pulseaudio:hover, #custom-battery:hover,
 #custom-theme:hover, #custom-notifications:hover, #custom-music:hover, #custom-music-prev:hover,
 #custom-music-next:hover { background: alpha(@accent, 0.14); }
 
-/* Same glass as notifications. */
-tooltip { background: alpha(#${background}, ${surface_opacity}); color: @foreground; }
+tooltip { background: @surface; color: @foreground; }
 tooltip label { color: @foreground; text-shadow: none; padding: 6px; }

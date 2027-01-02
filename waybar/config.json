@@ -18,7 +18,7 @@
   },
   "group/audio-power": {
     "orientation": "horizontal",
-    "modules": ["pulseaudio", "custom/battery", "custom/theme", "custom/notifications"]
+    "modules": ["custom/brightness", "pulseaudio", "custom/battery", "custom/theme", "custom/notifications"]
   },
   "custom/dwl": {
     "return-type": "json",
@@ -122,6 +122,15 @@
     "on-click": "dwl-bar-action bluetooth",
     "on-click-right": "dwl-bar-action bluetooth-cli"
   },
+  "custom/brightness": {
+    "return-type": "json",
+    "exec-on-event": false,
+    "format": "{icon}\u2005{percentage}%",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "on-click": "dwl-bar-action panel",
+    "on-scroll-up": "dwl-controls brightness up",
+    "on-scroll-down": "dwl-controls brightness down"
+  },
   "pulseaudio": {
     "format": "{icon}\u2005{volume}%",
     "format-muted": "󰝟\u2005{volume}%",
@@ -130,8 +139,9 @@
       "headset": "󰋎",
       "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "tooltip-format": "{desc}\nVolume: {volume}%\nClick: audio settings · middle-click: mute\nScroll: adjust volume",
-    "on-click": "pavucontrol",
+    "tooltip-format": "{desc}\nVolume: {volume}%\nClick: controls · right-click: audio settings · middle-click: mute\nScroll: adjust volume",
+    "on-click": "dwl-bar-action panel",
+    "on-click-right": "pavucontrol",
     "on-click-middle": "dwl-controls volume mute",
     "on-scroll-up": "dwl-controls volume up",
     "on-scroll-down": "dwl-controls volume down"

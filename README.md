@@ -22,6 +22,7 @@ source and downloaded community patches stay in `~/.cache/dwl-config-install/ric
 | `config.h` | Shortcuts, layouts, touchpad, gaps, and blur strength |
 | `foot/foot.ini` | Terminal font, padding, cursor, and scrollback |
 | `waybar/config.json`, `waybar/style.css` | Bar modules, hover details, click actions, and styling |
+| `panel/config.json`, `panel/style.css` | Quick controls opened from the bar: items and styling |
 | `waybar/palette.conf` | Dark-mode bar colors and opacity; light mode uses `theme/light.conf` |
 | `fuzzel/fuzzel.ini` | Application launcher |
 | `mako/config` | Notifications and grouped brightness feedback |
@@ -138,8 +139,32 @@ and its `harmonize` filter to coordinate terminal colors with the wallpaper.
 | Super+Print / Super+Shift+Print | Full/region screenshot, saved and copied |
 
 The existing focus, master size, monitor, media, and volume shortcuts remain in
-`config.h`. The bar clock opens calcurse, audio opens pavucontrol, and network
+`config.h`. The bar clock opens calcurse, audio opens the quick controls, and network
 opens iwctl. Middle-click audio to mute. Scroll audio to adjust volume.
+
+## Quick controls
+
+Click brightness or volume in the bar to open `scripts/dwl-panel`. Escape or a click
+outside closes it, and it uses no memory while closed. Right-click volume for pavucontrol.
+
+Brightness controls the external monitor over DDC/CI when one is active (needs
+`ddcutil`), and otherwise the laptop screen. The bar doesn't see changes made with the
+monitor's own buttons until the next change or the next time the panel opens.
+
+Add items to `panel/config.json`. They appear the next time it opens, in file order.
+Commands run in `sh` and can use the scripts in `scripts/` by name.
+
+| Type | Keys |
+| --- | --- |
+| `slider` | `label`, `icon`, `get` (prints 0–100, then optionally a tab and a detail), `set` (`{value}` is replaced), optional `icon-click`, `icon-tooltip` |
+| `row` | `label`, `icon`, `value` (its output is shown on the right), optional `click`, `keep-open`. Without `click` it is information only |
+| `separator` | none |
+
+Sliders and rows also take `interval`, in seconds, to read again while open. For example:
+
+```json
+{ "type": "row", "label": "Uptime", "icon": "󰔛", "value": "uptime -p | cut -c4-", "interval": 60 }
+```
 
 ## Build inputs
 

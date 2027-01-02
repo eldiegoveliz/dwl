@@ -29,6 +29,8 @@ while :; do
         cleanup
         pids=
         outputs=$current
+        # Screens changed: read the brightness again for the bar.
+        timeout 4 "$config/scripts/dwl-controls" brightness get >/dev/null 2>&1 || true
         for monitor in $outputs; do
             width=$(wlr-randr --json | jq -r --arg monitor "$monitor" '.[] | select(.name == $monitor) | (.scale // 1) as $scale | .modes[] | select(.current) | (.width / $scale | floor)')
             # Screens 1600px and wider: icons 25% bigger than the text.

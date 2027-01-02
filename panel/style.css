@@ -1,0 +1,47 @@
+/* Colors come from waybar/style.css, so the panel matches the bar in both themes. */
+window { background: transparent; }
+#panel {
+  background: @surface;
+  color: @foreground;
+  border-radius: 12px;
+  padding: 16px;
+  font-family: "GeistMono Nerd Font Propo";
+  font-size: 14px;
+}
+#panel * { text-shadow: none; -gtk-icon-shadow: none; outline-color: @accent; }
+.slider { margin-bottom: 12px; }
+.icon { font-size: 17px; min-width: 24px; }
+.detail { color: @muted; font-size: 13px; }
+
+button {
+  color: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 6px;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+}
+button:hover { background: alpha(@accent, 0.14); }
+button:active { background: alpha(@accent, 0.25); }
+.row { padding: 0 8px; min-height: 38px; margin: 0 -8px; }
+
+scale { padding: 8px 6px; min-height: 8px; }
+scale trough {
+  min-height: 6px;
+  border: none;
+  border-radius: 3px;
+  background: alpha(@foreground, 0.18);
+}
+scale highlight { border: none; border-radius: 3px; background: @accent; }
+scale slider {
+  min-width: 16px;
+  min-height: 16px;
+  margin: -5px;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  background: @foreground;
+}
+separator { background: alpha(@foreground, 0.14); min-height: 1px; margin: 2px 0 8px; }

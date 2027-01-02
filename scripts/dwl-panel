@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Quick controls under the bar. Items come from panel/config.json.
+
+Runs only while open. Opening it again, a click outside, or Escape closes it.
+"""
+import fcntl
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import threading
+
+import gi
+gi.require_version('Gdk', '3.0')
+gi.require_version('Gtk', '3.0')
+gi.require_version('GtkLayerShell', '0.1')
+gi.require_version('GLibUnix', '2.0')
+from gi.repository import Gdk, Gio, GLib, GLibUnix, Gtk, GtkLayerShell, Pango  # noqa: E402
+
+config = Path(os.environ.get('DWL_CONFIG_DIR', Path.home() / '.config/dwl'))
+runtime = Path(os.environ.get('DWL_RUNTIME_DIR', Path(os.environ['XDG_RUNTIME_DIR']) / 'dwl'))
+WIDTH = 340
+# Commands in the config can use the dwl helpers by name.
+ENV = dict(os.environ, PATH=f'{config / "scripts"}:{os.environ["PATH"]}')
+
+
+def only_instance():
+    """Hold a lock while open. If another panel holds it, close that one and exit."""
+    runtime.mkdir(parents=True, exist_ok=True)
+    lock = open(runtime / 'panel.lock', 'a+')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.seek(0)
+        pid = lock.read().strip()
+        if pid.isdigit():
+            os.kill(int(pid), signal.SIGTERM)
+        sys.exit()
+    lock.truncate(0)
+    lock.write(str(os.getpid()))
+    lock.flush()
+    return lock
+
+
+def output(command):
+    try:
+        return subprocess.run(['sh', '-c', command], env=ENV, capture_output=True, text=True,
+                              timeout=8).stdout.strip()
+    except subprocess.TimeoutExpired:
+        return ''
+
+
+def in_background(work, done=None):
+    def task():
+        result = work()
+        if done:
+            GLib.idle_add(lambda: done(result) and False)
+    threading.Thread(target=task, daemon=True).start()
+
+
+def text(value, style=None, **properties):
+    label = Gtk.Label(label=value, **properties)
+    if style:
+        label.get_style_context().add_class(style)
+    return label
+
+
+class Item:
+    """Reads its command when the panel opens, then every "interval" seconds."""
+    command = None
+    busy = False
+
+    def start(self, interval):
+        self.refresh()
+        if interval:
+            GLib.timeout_add_seconds(max(1, int(interval)), lambda: self.refresh() or True)
+
+    def refresh(self):
+        if self.command and not self.busy:
+            self.busy = True
+            in_background(lambda: output(self.command), self.loaded)
+
+    def loaded(self, result):
+        self.busy = False
+        self.show(result)
+
+
+class Slider(Item):
+    def __init__(self, item):
+        self.command, self.setter = item['get'], item['set']
+        self.wanted = None      # newest value not sent yet
+        self.sending = False
+        self.loading = False
+        self.widget = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.widget.get_style_context().add_class('slider')
+        top = Gtk.Box(spacing=12)
+        top.pack_start(text(item['label'], xalign=0), False, False, 0)
+        self.detail = text('', 'detail', xalign=1, ellipsize=Pango.EllipsizeMode.END)
+        top.pack_start(self.detail, True, True, 0)
+        line = Gtk.Box(spacing=8)
+        icon = text(item.get('icon', ''), 'icon')
+        if item.get('icon-click'):
+            button = Gtk.Button(tooltip_text=item.get('icon-tooltip'))
+            button.add(icon)
+            button.connect('clicked', lambda _: in_background(
+                lambda: output(item['icon-click']), lambda _: self.refresh()))
+            icon = button
+        self.scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        self.scale.set_draw_value(False)
+        self.scale.get_adjustment().set_page_increment(10)
+        self.scale.get_accessible().set_name(item['label'])
+        self.scale.set_sensitive(False)
+        self.number = text('', xalign=1, width_chars=3)
+        self.scale.connect('value-changed', self.changed)
+        line.pack_start(icon, False, False, 0)
+        line.pack_start(self.scale, True, True, 0)
+        line.pack_start(self.number, False, False, 0)
+        self.widget.pack_start(top, False, False, 0)
+        self.widget.pack_start(line, False, False, 0)
+
+    def show(self, result):
+        value, _, detail = result.partition('\t')
+        if self.sending:        # the user moved it while this was being read
+            return
+        try:
+            value = float(value)
+        except ValueError:
+            self.detail.set_text('Unavailable')
+            self.scale.set_sensitive(False)
+            return
+        self.loading = True
+        self.scale.set_sensitive(True)
+        self.scale.set_value(value)
+        self.number.set_text(f'{value:.0f}')
+        self.detail.set_text(detail)
+        self.loading = False
+        # Arrow keys work right away on the first slider.
+        first = next(item for item in items if isinstance(item, Slider))
+        if self is first and self.scale.get_toplevel().get_focus() is None:
+            self.scale.grab_focus()
+
+    def changed(self, scale):
+        if self.loading:
+            return
+        self.wanted = round(scale.get_value())
+        self.number.set_text(str(self.wanted))
+        if not self.sending:
+            self.sending = True
+            self.send()
+
+    def send(self):
+        """Send one value at a time and skip the ones passed over while dragging."""
+        value, self.wanted = self.wanted, None
+        in_background(lambda: output(self.setter.replace('{value}', str(value))), self.sent)
+
+    def sent(self, _):
+        if self.wanted is not None:
+            self.send()
+            return
+        self.sending = False
+        if closing:
+            Gtk.main_quit()
+        else:
+            self.refresh()
+
+
+class Row(Item):
+    def __init__(self, item):
+        self.command = item.get('value')
+        line = Gtk.Box(spacing=8)
+        line.pack_start(text(item.get('icon', ''), 'icon'), False, False, 0)
+        line.pack_start(text(item['label'], xalign=0), False, False, 0)
+        self.value = text('', 'detail', xalign=1, ellipsize=Pango.EllipsizeMode.END)
+        line.pack_start(self.value, True, True, 0)
+        self.click, self.keep_open = item.get('click'), item.get('keep-open')
+        if self.click:
+            self.widget = Gtk.Button()
+            self.widget.connect('clicked', self.clicked)
+        else:                   # information only
+            self.widget = Gtk.Box()
+        line.set_hexpand(True)
+        self.widget.add(line)
+        self.widget.get_style_context().add_class('row')
+
+    def show(self, result):
+        self.value.set_text(' '.join(result.split()))
+
+    def clicked(self, _):
+        if self.keep_open:
+            in_background(lambda: output(self.click), lambda _: self.refresh())
+            return
+        subprocess.Popen(['sh', '-c', self.click], env=ENV, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        close()
+
+
+class Separator(Item):
+    def __init__(self, _):
+        self.widget = Gtk.Separator()
+
+
+TYPES = {'slider': Slider, 'row': Row, 'separator': Separator}
+items = []
+windows = []
+closing = False
+
+
+def close(*_):
+    """Hide at once, but let the last slider value reach the device."""
+    global closing
+    if closing:
+        return True
+    closing = True
+    for window in windows:
+        window.hide()
+    if any(getattr(item, 'sending', False) for item in items):
+        GLib.timeout_add_seconds(3, Gtk.main_quit)
+    else:
+        Gtk.main_quit()
+    return True
+
+
+def layer_window(namespace, layer, edges):
+    window = Gtk.Window()
+    GtkLayerShell.init_for_window(window)
+    GtkLayerShell.set_namespace(window, namespace)
+    GtkLayerShell.set_layer(window, layer)
+    for edge in edges:
+        GtkLayerShell.set_anchor(window, edge, True)
+    window.set_app_paintable(True)
+    window.set_visual(window.get_screen().get_rgba_visual())
+    windows.append(window)
+    return window
+
+
+def load_style(provider):
+    """Take the color names from the bar's rendered style, then add the panel's own."""
+    try:
+        colors = [line for line in (runtime / 'waybar.css').read_text().splitlines()
+                  if line.startswith('@define-color')]
+        provider.load_from_data(('\n'.join(colors) + (config / 'panel/style.css').read_text()).encode())
+    except (OSError, GLib.Error) as error:
+        print(f'dwl-panel: {error}', file=sys.stderr)
+
+
+def main():
+    lock = only_instance()  # noqa: F841 - held until exit
+    GLib.set_prgname('dwl-panel')
+    edge, layer = GtkLayerShell.Edge, GtkLayerShell.Layer
+    provider = Gtk.CssProvider()
+    load_style(provider)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+    # Follow a light/dark switch while open.
+    monitor = Gio.File.new_for_path(str(runtime / 'waybar.css')).monitor_file(Gio.FileMonitorFlags.NONE)
+    def theme_changed(*_):
+        load_style(provider)
+        for item in items:
+            item.refresh()
+    monitor.connect('changed', theme_changed)
+
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, name='panel')
+    try:
+        for entry in json.loads((config / 'panel/config.json').read_text()):
+            item = TYPES[entry['type']](entry)
+            item.start(entry.get('interval'))
+            items.append(item)
+            box.pack_start(item.widget, False, False, 0)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        box.pack_start(text(f'Check panel/config.json: {error!r}', wrap=True, xalign=0, max_width_chars=36),
+                       False, False, 0)
+
+    # An invisible window on each screen catches clicks outside the panel.
+    display = Gdk.Display.get_default()
+    for i in range(display.get_n_monitors()):
+        backdrop = layer_window('panel-backdrop', layer.TOP, (edge.TOP, edge.BOTTOM, edge.LEFT, edge.RIGHT))
+        GtkLayerShell.set_monitor(backdrop, display.get_monitor(i))
+        GtkLayerShell.set_exclusive_zone(backdrop, -1)
+        backdrop.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        backdrop.connect('button-press-event', close)
+        backdrop.show_all()
+
+    # "launcher" gets the same blur as the app launcher (see config.h).
+    panel = layer_window('launcher', layer.OVERLAY, (edge.TOP, edge.RIGHT))
+    GtkLayerShell.set_margin(panel, edge.TOP, 8)
+    GtkLayerShell.set_margin(panel, edge.RIGHT, 12)
+    GtkLayerShell.set_keyboard_mode(panel, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+    panel.connect('key-press-event', lambda _, event: event.keyval == Gdk.KEY_Escape and close())
+    box.set_size_request(WIDTH, -1)
+    panel.set_default_size(WIDTH, -1)
+    panel.add(box)
+    panel.show_all()
+    panel.set_focus(None)
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, sig, close)
+    Gtk.main()
+
+
+main()

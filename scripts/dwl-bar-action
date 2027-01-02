@@ -28,6 +28,8 @@ case ${1:-} in
         fi
         exec "$config/scripts/dwl-terminal" sh -c 'cal; read -r reply' ;;
     battery) exec "$config/scripts/dwl-terminal" sh -c 'upower -d; printf "\nPress Enter to close."; read -r reply' ;;
+    # Its own scope, so a theme switch that restarts the bar leaves it open.
+    panel) exec systemd-run --user --scope --collect --quiet "$config/scripts/dwl-panel" ;;
     notifications) exec "$config/scripts/dwl-notification-history" ;;
     theme)
         mode=$(darkman get)

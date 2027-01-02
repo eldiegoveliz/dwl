@@ -1,5 +1,52 @@
 #!/bin/sh
+# Volume and brightness for the keys, the bar, and the panel.
+#   dwl-controls volume     up|down|mute|get|set PERCENT
+#   dwl-controls brightness up|down|status|get|set PERCENT
+# "get" prints "PERCENT<tab>DEVICE". up, down, and status also notify for brightness.
 set -eu
+runtime=${DWL_RUNTIME_DIR:-$XDG_RUNTIME_DIR/dwl}
+
+percent() {
+    case ${1:-} in ''|*[!0-9]*) exit 2 ;; esac
+    [ "$1" -le 100 ] || exit 2
+}
+
+# Find the first active external monitor: $connector and its I2C $bus.
+find_external() {
+    for path in /sys/class/drm/card*-*; do
+        case $path in *-eDP-*|*-LVDS-*|*-DSI-*) continue ;; esac
+        [ "$(cat "$path/enabled" 2>/dev/null)" = enabled ] || continue
+        bus=$(readlink -f "$path/ddc") || continue
+        case ${bus##*/} in i2c-*) ;; *) continue ;; esac
+        bus=${bus##*-}
+        connector=${path##*/card}
+        connector=${connector#*-}
+        return 0
+    done
+    return 1
+}
+
+# Use an external monitor over DDC/CI and set $level to its percentage.
+# Fails when there is no such monitor or it does not answer.
+external_brightness() {
+    command -v ddcutil >/dev/null || return 1
+    find_external || return 1
+    # Reply: VCP 10 C <current> <maximum>
+    reply=$(ddcutil --bus "$bus" --skip-ddc-checks --brief getvcp 10 2>/dev/null) || return 1
+    set -- "$1" "$2" $reply
+    [ "$#" -eq 7 ] && [ "$7" -gt 0 ] || return 1
+    level=$(($6 * 100 / $7))
+    case $1 in
+        up) level=$((level + 10)) ;;
+        down) level=$((level - 10)) ;;
+        set) level=$2 ;;
+        *) return 0 ;;
+    esac
+    [ "$level" -le 100 ] || level=100
+    [ "$level" -ge 0 ] || level=0
+    ddcutil --bus "$bus" --skip-ddc-checks --noverify setvcp 10 $((level * $7 / 100)) >/dev/null 2>&1
+}
+
 case ${1:-} in
     volume)
         sink=${DWL_AUDIO_SINK:-@DEFAULT_AUDIO_SINK@}
@@ -8,21 +55,56 @@ case ${1:-} in
             up) exec wpctl set-volume --limit 1.0 "$sink" 5%+ ;;
             down) exec wpctl set-volume "$sink" 5%- ;;
             mute) exec wpctl set-mute "$sink" toggle ;;
+            set)
+                percent "${3:-}"
+                wpctl set-volume "$sink" "$3%"
+                exec wpctl set-mute "$sink" 0 ;;
+            get)
+                state=$(wpctl get-volume "$sink")
+                name=$(wpctl inspect "$sink" | sed -n 's/.*node\.description = "\(.*\)"/\1/p')
+                case $state in *MUTED*) name=Muted ;; esac
+                printf '%s\n' "$state" | awk -v name="$name" '{ printf "%.0f\t%s\n", $2 * 100, name }'
+                exit ;;
             *) exit 2 ;;
         esac ;;
     brightness)
-        case ${2:-status} in
-            up) brightnessctl set 10%+ >/dev/null ;;
-            down) brightnessctl --min-value=5 set 10%- >/dev/null ;;
-            status) ;;
+        action=${2:-status}
+        case $action in
+            up|down|status|get) ;;
+            set) percent "${3:-}" ;;
             *) exit 2 ;;
         esac
-        level=$(brightnessctl -m | cut -d, -f4 | tr -d '%')
-        title="Brightness $level%"
-        app=dwl-brightness ;;
+        mkdir -p "$runtime"
+        # One change at a time; drop extra repeats while a key is held.
+        exec 9>"$runtime/brightness.lock"
+        case $action in up|down) wait=0.2 ;; *) wait=2 ;; esac
+        flock -w "$wait" 9 || exit 0
+        connector=
+        if ! external_brightness "$action" "${3:-}"; then
+            connector=
+            case $action in
+                up) brightnessctl set 10%+ >/dev/null ;;
+                down) brightnessctl --min-value=5 set 10%- >/dev/null ;;
+                set) brightnessctl --min-value=5 set "$3%" >/dev/null ;;
+            esac
+            level=$(brightnessctl -m | cut -d, -f4 | tr -d '%')
+        fi
+        # The bar follows this file. Replace it whole so it never reads half a line.
+        printf '{"percentage": %d, "tooltip": "Brightness: %d%%\\nClick: controls\\nScroll: adjust brightness"}\n' \
+            "$level" "$level" > "$runtime/brightness.json.new"
+        mv -f "$runtime/brightness.json.new" "$runtime/brightness.json"
+        case $action in
+            set) exit ;;
+            get)
+                name='Laptop screen'
+                [ -z "$connector" ] || name=$(wlr-randr --json | jq -r --arg name "$connector" '
+                    .[] | select(.name == $name) | (.make | split(" ")[0]) + " " + (.model | sub("^[A-Z]{3} "; ""))')
+                printf '%s\t%s\n' "$level" "${name:-$connector}"
+                exit ;;
+        esac ;;
     *) exit 2 ;;
 esac
 # Use the standard notification API directly; progress updates share one group.
 busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications \
     org.freedesktop.Notifications Notify susssasa{sv}i \
-    "$app" 0 '' "$title" '' 0 2 value i "$level" transient b true 1400 >/dev/null
+    dwl-brightness 0 '' "Brightness $level%" '' 0 2 value i "$level" transient b true 1400 >/dev/null

@@ -1,0 +1,43 @@
+[
+  {
+    "type": "slider",
+    "label": "Brightness",
+    "icon": "󰃠",
+    "get": "dwl-controls brightness get",
+    "set": "dwl-controls brightness set {value}"
+  },
+  {
+    "type": "slider",
+    "label": "Volume",
+    "icon": "󰕾",
+    "get": "dwl-controls volume get",
+    "set": "dwl-controls volume set {value}",
+    "icon-click": "dwl-controls volume mute",
+    "icon-tooltip": "Mute or unmute"
+  },
+  { "type": "separator" },
+  {
+    "type": "row",
+    "label": "Wi-Fi",
+    "icon": "󰤨",
+    "value": "iw dev | sed -n 's/^[[:space:]]*ssid //p' | grep . || echo Disconnected",
+    "interval": 5,
+    "click": "dwl-bar-action network"
+  },
+  {
+    "type": "row",
+    "label": "Bluetooth",
+    "icon": "󰂯",
+    "value": "bluetoothctl show | grep -q 'Powered: yes' || { echo Off; exit; }; bluetoothctl devices Connected | cut -d' ' -f3- | paste -sd, | grep . || echo On",
+    "interval": 5,
+    "click": "dwl-bar-action bluetooth"
+  },
+  {
+    "type": "row",
+    "label": "Dark mode",
+    "icon": "󰽥",
+    "value": "case $(darkman get) in dark) echo On ;; *) echo Off ;; esac",
+    "click": "dwl-bar-action theme",
+    "keep-open": true
+  }
+]
